@@ -1,0 +1,2218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D J.A.R.V.I.S. — Georgian Voiceover + Dynamic Color System & 2-Hand Tracking</title>
+  <style>
+    :root {
+      --jarvis-primary: #00e5ff;
+      --jarvis-primary-rgb: 0, 229, 255;
+      --jarvis-accent: #ffaa00;
+      --jarvis-accent-rgb: 255, 170, 0;
+      --jarvis-secondary: #0088ff;
+      --jarvis-bg: #02060d;
+      --jarvis-panel-bg: rgba(2, 10, 22, 0.82);
+    }
+
+    body {
+      margin: 0;
+      overflow: hidden;
+      background-color: var(--jarvis-bg);
+      font-family: 'Courier New', Courier, 'Noto Sans Georgian', sans-serif;
+      color: var(--jarvis-primary);
+      transition: background-color 0.45s ease, color 0.45s ease;
+    }
+
+    /* ==========================================
+       5-SECOND BOOT / LOADING SCENE
+       ========================================== */
+    #boot-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: radial-gradient(circle at center, #07192e 0%, var(--jarvis-bg) 72%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      transition: opacity 0.55s ease, visibility 0.55s ease;
+    }
+    #boot-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .boot-ring {
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      border: 2px solid rgba(var(--jarvis-primary-rgb), 0.25);
+      border-top-color: var(--jarvis-primary);
+      border-right-color: var(--jarvis-accent);
+      animation: spinBoot 1.2s linear infinite;
+      box-shadow: 0 0 28px rgba(var(--jarvis-primary-rgb), 0.25);
+      margin-bottom: 24px;
+    }
+    @keyframes spinBoot {
+      to { transform: rotate(360deg); }
+    }
+    .boot-title {
+      font-size: 1.6rem;
+      letter-spacing: 5px;
+      color: var(--jarvis-primary);
+      text-shadow: 0 0 14px rgba(var(--jarvis-primary-rgb), 0.7);
+      margin-bottom: 8px;
+    }
+    #boot-step {
+      font-size: 0.9rem;
+      color: var(--jarvis-accent);
+      min-height: 1.3em;
+      margin-bottom: 16px;
+    }
+    .boot-bar-wrap {
+      width: 320px;
+      max-width: 80vw;
+      height: 8px;
+      background: rgba(var(--jarvis-primary-rgb), 0.12);
+      border: 1px solid rgba(var(--jarvis-primary-rgb), 0.5);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    #boot-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--jarvis-primary), var(--jarvis-accent));
+      transition: width 0.12s linear;
+    }
+    #boot-timer {
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: rgba(var(--jarvis-primary-rgb), 0.85);
+    }
+    #boot-skip-btn {
+      margin-top: 16px;
+      padding: 6px 14px;
+      font-size: 0.75rem;
+      letter-spacing: 1.5px;
+    }
+
+    /* ==========================================
+       MAIN J.A.R.V.I.S. HUD & CONTROLS
+       ========================================== */
+    #hud {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      z-index: 10;
+      text-shadow: 0 0 10px rgba(var(--jarvis-primary-rgb), 0.7);
+      max-width: 400px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.4rem;
+      letter-spacing: 3px;
+      pointer-events: none;
+    }
+    #status {
+      margin: 6px 0 0;
+      font-size: 0.85rem;
+      color: var(--jarvis-accent);
+      pointer-events: none;
+    }
+    #mic-diag, #voiceover-diag {
+      margin-top: 4px;
+      font-size: 0.74rem;
+      color: rgba(var(--jarvis-primary-rgb), 0.9);
+      pointer-events: none;
+    }
+    #brain-badge {
+      margin-top: 6px;
+      display: inline-block;
+      font-size: 0.76rem;
+      color: rgba(var(--jarvis-primary-rgb), 0.92);
+      background: rgba(var(--jarvis-primary-rgb), 0.1);
+      border: 1px solid rgba(var(--jarvis-primary-rgb), 0.35);
+      padding: 3px 8px;
+      border-radius: 3px;
+      pointer-events: none;
+    }
+    #lang-switch, #voice-controls, #color-controls, #cam-controls {
+      margin-top: 8px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .lang-btn, .theme-btn {
+      padding: 6px 10px;
+      font-size: 0.74rem;
+      letter-spacing: 1px;
+    }
+    .theme-swatch {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 5px;
+      vertical-align: middle;
+      border: 1px solid rgba(255, 255, 255, 0.5);
+    }
+    #voice-select, #ka-endpoint-input {
+      background: var(--jarvis-panel-bg);
+      border: 1px solid rgba(var(--jarvis-primary-rgb), 0.55);
+      color: var(--jarvis-primary);
+      padding: 6px 8px;
+      font-family: inherit;
+      font-size: 0.75rem;
+      border-radius: 4px;
+      outline: none;
+    }
+    #voice-select {
+      max-width: 210px;
+    }
+    #ka-endpoint-input {
+      flex: 1 1 180px;
+      min-width: 140px;
+      color: #ffffff;
+    }
+    #ka-endpoint-input::placeholder {
+      color: rgba(var(--jarvis-primary-rgb), 0.45);
+    }
+    #test-voice-btn, #ka-voice-btn, #cam-btn, #cam-reset-btn {
+      padding: 6px 10px;
+      font-size: 0.75rem;
+      letter-spacing: 1px;
+    }
+    #hand-radar {
+      margin-top: 8px;
+      display: none;
+      background: rgba(var(--jarvis-primary-rgb), 0.06);
+      background-color: var(--jarvis-panel-bg);
+      border: 1px solid rgba(var(--jarvis-primary-rgb), 0.45);
+      border-radius: 6px;
+      padding: 6px;
+      width: 204px;
+    }
+    #hand-radar.visible {
+      display: block;
+    }
+    #radar-canvas {
+      display: block;
+      width: 192px;
+      height: 120px;
+      border-radius: 4px;
+      background: #010409;
+    }
+    #hand-telemetry {
+      margin-top: 4px;
+      font-size: 0.68rem;
+      color: var(--jarvis-accent);
+      display: flex;
+      justify-content: space-between;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    #brain-panel {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      width: 275px;
+      background: var(--jarvis-panel-bg);
+      border: 1px solid rgba(var(--jarvis-primary-rgb), 0.35);
+      border-radius: 6px;
+      padding: 12px;
+      z-index: 20;
+      backdrop-filter: blur(5px);
+      font-size: 0.8rem;
+    }
+    #brain-panel h2 {
+      margin: 0 0 8px;
+      font-size: 0.9rem;
+      letter-spacing: 2px;
+      color: var(--jarvis-accent);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    #alias-list {
+      max-height: 130px;
+      overflow-y: auto;
+      margin-bottom: 8px;
+      padding-right: 4px;
+      color: rgba(var(--jarvis-primary-rgb), 0.85);
+      line-height: 1.45;
+    }
+    .alias-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(var(--jarvis-primary-rgb), 0.12);
+      padding: 2px 0;
+      gap: 6px;
+    }
+    .alias-key {
+      color: var(--jarvis-accent);
+      font-weight: bold;
+    }
+    .alias-del-btn {
+      padding: 1px 6px;
+      font-size: 0.68rem;
+      line-height: 1.2;
+      border-radius: 3px;
+      box-shadow: none;
+    }
+    #teach-form {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    #teach-form input {
+      flex: 1 1 45%;
+      min-width: 70px;
+      background: rgba(var(--jarvis-primary-rgb), 0.08);
+      border: 1px solid rgba(var(--jarvis-primary-rgb), 0.5);
+      color: #fff;
+      padding: 5px 7px;
+      font-family: inherit;
+      font-size: 0.75rem;
+      border-radius: 3px;
+      outline: none;
+    }
+    #teach-btn {
+      width: 100%;
+      padding: 6px;
+      font-size: 0.75rem;
+      margin-top: 2px;
+    }
+    #transcript-box {
+      position: absolute;
+      bottom: 95px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 85%;
+      max-width: 740px;
+      text-align: center;
+      pointer-events: none;
+      z-index: 10;
+      background: var(--jarvis-panel-bg);
+      padding: 12px 20px;
+      border-radius: 6px;
+      border: 1px solid rgba(var(--jarvis-primary-rgb), 0.25);
+      backdrop-filter: blur(4px);
+    }
+    #user-speech {
+      font-size: 0.9rem;
+      color: rgba(var(--jarvis-primary-rgb), 0.85);
+      margin-bottom: 6px;
+      min-height: 1.1em;
+    }
+    #jarvis-reply {
+      font-size: 1.05rem;
+      color: var(--jarvis-accent);
+      font-weight: bold;
+      text-shadow: 0 0 12px rgba(var(--jarvis-accent-rgb), 0.6);
+      min-height: 1.2em;
+    }
+    #command-bar {
+      position: absolute;
+      bottom: 25px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 10px;
+      width: 85%;
+      max-width: 740px;
+      z-index: 20;
+    }
+    #text-input {
+      flex: 1;
+      background: rgba(var(--jarvis-primary-rgb), 0.08);
+      border: 1px solid var(--jarvis-primary);
+      color: #ffffff;
+      padding: 12px 16px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      border-radius: 4px;
+      outline: none;
+      box-shadow: 0 0 12px rgba(var(--jarvis-primary-rgb), 0.2);
+    }
+    #text-input::placeholder {
+      color: rgba(var(--jarvis-primary-rgb), 0.5);
+    }
+    #text-input:focus {
+      background: rgba(var(--jarvis-primary-rgb), 0.15);
+      box-shadow: 0 0 20px rgba(var(--jarvis-primary-rgb), 0.5);
+    }
+    button {
+      background: rgba(var(--jarvis-primary-rgb), 0.12);
+      border: 1px solid var(--jarvis-primary);
+      color: var(--jarvis-primary);
+      padding: 12px 20px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      letter-spacing: 1.5px;
+      cursor: pointer;
+      border-radius: 4px;
+      box-shadow: 0 0 12px rgba(var(--jarvis-primary-rgb), 0.25);
+      transition: all 0.25s ease;
+      white-space: nowrap;
+    }
+    button:hover {
+      background: rgba(var(--jarvis-primary-rgb), 0.3);
+      box-shadow: 0 0 22px rgba(var(--jarvis-primary-rgb), 0.7);
+    }
+    button.active {
+      border-color: var(--jarvis-accent);
+      color: var(--jarvis-accent);
+      background: rgba(var(--jarvis-accent-rgb), 0.15);
+      box-shadow: 0 0 20px rgba(var(--jarvis-accent-rgb), 0.5);
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- 5-SECOND LOADING SCENE -->
+  <div id="boot-overlay">
+    <div class="boot-ring"></div>
+    <div class="boot-title">J.A.R.V.I.S. // BOOT SEQUENCE</div>
+    <div id="boot-step">Initializing 3D holographic matrix...</div>
+    <div class="boot-bar-wrap">
+      <div id="boot-bar-fill"></div>
+    </div>
+    <div id="boot-timer">STARTING IN 5.0s</div>
+    <button type="button" id="boot-skip-btn">SKIP BOOT</button>
+  </div>
+
+  <div id="hud">
+    <h1>J.A.R.V.I.S. // NEURAL CORE</h1>
+    <div id="status">SYSTEM ONLINE — KA VOICEOVER + COLOR MATRIX READY</div>
+    <div id="mic-diag">MIC LEVEL: STANDBY</div>
+    <div id="voiceover-diag">KA VOICEOVER: DETECTING ENGINE...</div>
+    <div id="brain-badge">BRAIN: KA VOICEOVER + COLOR THEMES + 2-HAND SCALE</div>
+
+    <div id="lang-switch">
+      <button type="button" id="lang-en" class="lang-btn active">ENGLISH (EN)</button>
+      <button type="button" id="lang-ka" class="lang-btn">ქართული (KA)</button>
+    </div>
+
+    <div id="color-controls" title="Dynamic Color System">
+      <button type="button" class="theme-btn active" data-theme="cyan"><span class="theme-swatch" style="background:#00e5ff"></span>ARC CYAN</button>
+      <button type="button" class="theme-btn" data-theme="crimson"><span class="theme-swatch" style="background:#ff2a3c"></span>MK-85 RED</button>
+      <button type="button" class="theme-btn" data-theme="emerald"><span class="theme-swatch" style="background:#00ff88"></span>DIAG GREEN</button>
+      <button type="button" class="theme-btn" data-theme="violet"><span class="theme-swatch" style="background:#b84dff"></span>QUANTUM</button>
+      <button type="button" class="theme-btn" data-theme="solar"><span class="theme-swatch" style="background:#ff9d00"></span>SOLAR</button>
+    </div>
+
+    <div id="voice-controls">
+      <select id="voice-select" title="Choose J.A.R.V.I.S. Voice">
+        <option value="">Auto Voice (Best Match)</option>
+      </select>
+      <button type="button" id="test-voice-btn">SPEAK</button>
+      <button type="button" id="ka-voice-btn">ქარ ხმა</button>
+    </div>
+
+    <div id="voice-controls">
+      <input
+        type="text"
+        id="ka-endpoint-input"
+        placeholder="Optional Georgian TTS URL (?text=)"
+        title="Optional external Georgian TTS endpoint accepting ?text="
+      />
+    </div>
+
+    <div id="cam-controls">
+      <button type="button" id="cam-btn">CAMERA ON</button>
+      <button type="button" id="cam-reset-btn">RECENTER</button>
+    </div>
+
+    <div id="hand-radar">
+      <canvas id="radar-canvas" width="192" height="120"></canvas>
+      <div id="hand-telemetry">
+        <span id="hand-xy">X: 0.00 | Y: 0.00</span>
+        <span id="hand-rot">ROT: 0°</span>
+        <span id="hand-scale">SIZE: 1.00x</span>
+      </div>
+    </div>
+  </div>
+
+  <video id="webcam-video" autoplay playsinline muted style="display:none;"></video>
+
+  <aside id="brain-panel">
+    <h2>
+      <span id="memory-title">NEURAL MEMORY</span>
+      <span id="memory-count">0</span>
+    </h2>
+    <div id="alias-list"></div>
+    <form id="teach-form">
+      <input type="text" id="short-input" placeholder="Short (e.g. იუ / sp)" required />
+      <input type="text" id="target-input" placeholder="URL (e.g. spotify.com)" required />
+      <button type="submit" id="teach-btn">+ TEACH SHORTCUT</button>
+    </form>
+  </aside>
+
+  <div id="transcript-box">
+    <div id="user-speech">Awaiting input... / ველოდები ბრძანებას...</div>
+    <div id="jarvis-reply">J.A.R.V.I.S.: "Hello, sir. Use 1 hand to move/rotate me, 2 hands apart/together to make me big/small, or talk in English or Georgian."</div>
+  </div>
+
+  <form id="command-bar">
+    <input
+      type="text"
+      id="text-input"
+      placeholder="Try 'გამარჯობა როგორ ხარ', 'make jarvis bigger', 'cam on', 'yt', or 'გახსენი იუთუბი'..."
+      autocomplete="off"
+    />
+    <button type="submit" id="send-btn">EXECUTE</button>
+    <button type="button" id="mic-btn">MIC: OFF</button>
+  </form>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // ==========================================
+    // 0. 5-SECOND LOADING SCENE CONTROLLER
+    // ==========================================
+    const bootOverlay = document.getElementById('boot-overlay');
+    const bootStepEl = document.getElementById('boot-step');
+    const bootBarFill = document.getElementById('boot-bar-fill');
+    const bootTimerEl = document.getElementById('boot-timer');
+    const bootSkipBtn = document.getElementById('boot-skip-btn');
+
+    const BOOT_DURATION_MS = 5000;
+    const bootStartTime = performance.now();
+    let bootAnimId = null;
+    let bootCompleted = false;
+
+    const bootMessages = [
+      { at: 0.0, text: 'Initializing 3D holographic matrix...' },
+      { at: 0.2, text: 'Loading English & Georgian voiceover engine...' },
+      { at: 0.45, text: 'Calibrating 1-hand & 2-hand optical tracking...' },
+      { at: 0.7, text: 'Mounting dynamic color themes & neural memory...' },
+      { at: 0.9, text: 'System check complete. Opening J.A.R.V.I.S....' }
+    ];
+
+    function finishBootScene() {
+      if (bootCompleted) return;
+      bootCompleted = true;
+      if (bootAnimId) cancelAnimationFrame(bootAnimId);
+      bootBarFill.style.width = '100%';
+      bootTimerEl.textContent = 'READY';
+      bootOverlay.classList.add('hidden');
+    }
+
+    bootSkipBtn.addEventListener('click', finishBootScene);
+
+    function updateBootScene(now) {
+      if (bootCompleted) return;
+      const elapsed = now - bootStartTime;
+      const progress = Math.min(elapsed / BOOT_DURATION_MS, 1);
+      const remaining = Math.max((BOOT_DURATION_MS - elapsed) / 1000, 0);
+
+      bootBarFill.style.width = `${(progress * 100).toFixed(1)}%`;
+      bootTimerEl.textContent = `STARTING IN ${remaining.toFixed(1)}s`;
+
+      for (let i = bootMessages.length - 1; i >= 0; i--) {
+        if (progress >= bootMessages[i].at) {
+          bootStepEl.textContent = bootMessages[i].text;
+          break;
+        }
+      }
+
+      if (progress < 1) {
+        bootAnimId = requestAnimationFrame(updateBootScene);
+      } else {
+        finishBootScene();
+      }
+    }
+
+    bootAnimId = requestAnimationFrame(updateBootScene);
+
+    // ==========================================
+    // 0B. DYNAMIC MULTI-THEME COLOR SYSTEM
+    // ==========================================
+    const COLOR_THEMES = {
+      cyan: {
+        name: 'Arc Cyan & Gold',
+        kaName: 'არკ-ციანი და ოქრო',
+        primaryHex: '#00e5ff',
+        primaryRgb: '0, 229, 255',
+        accentHex: '#ffaa00',
+        accentRgb: '255, 170, 0',
+        secondaryHex: '#0088ff',
+        bgHex: '#02060d',
+        panelBg: 'rgba(2, 10, 22, 0.82)',
+        core: 0x00ffff,
+        particle: 0xffaa00,
+        line: 0x00aaff,
+        ring1: 0x00e5ff,
+        ring2: 0xffaa00,
+        ring3: 0x0088ff,
+        fog: 0x02060d
+      },
+      crimson: {
+        name: 'Mark LXXXV Crimson & Gold',
+        kaName: 'მარკ-85 წითელი და ოქრო',
+        primaryHex: '#ff2a3c',
+        primaryRgb: '255, 42, 60',
+        accentHex: '#ffd000',
+        accentRgb: '255, 208, 0',
+        secondaryHex: '#ff6a00',
+        bgHex: '#0d0205',
+        panelBg: 'rgba(24, 4, 9, 0.84)',
+        core: 0xff2a3c,
+        particle: 0xffd000,
+        line: 0xff5522,
+        ring1: 0xff2a3c,
+        ring2: 0xffd000,
+        ring3: 0x991122,
+        fog: 0x0d0205
+      },
+      emerald: {
+        name: 'Emerald Diagnostics',
+        kaName: 'ზურმუხტის დიაგნოსტიკა',
+        primaryHex: '#00ff88',
+        primaryRgb: '0, 255, 136',
+        accentHex: '#00e5ff',
+        accentRgb: '0, 229, 255',
+        secondaryHex: '#00b86b',
+        bgHex: '#020c08',
+        panelBg: 'rgba(2, 20, 13, 0.84)',
+        core: 0x00ff88,
+        particle: 0x00e5ff,
+        line: 0x00cc77,
+        ring1: 0x00ff88,
+        ring2: 0x00e5ff,
+        ring3: 0x007744,
+        fog: 0x020c08
+      },
+      violet: {
+        name: 'Violet Quantum',
+        kaName: 'იისფერი კვანტური',
+        primaryHex: '#b84dff',
+        primaryRgb: '184, 77, 255',
+        accentHex: '#ff66cc',
+        accentRgb: '255, 102, 204',
+        secondaryHex: '#5c6cff',
+        bgHex: '#07020e',
+        panelBg: 'rgba(14, 4, 26, 0.84)',
+        core: 0xb84dff,
+        particle: 0xff66cc,
+        line: 0x7a5cff,
+        ring1: 0xb84dff,
+        ring2: 0xff66cc,
+        ring3: 0x4c2882,
+        fog: 0x07020e
+      },
+      solar: {
+        name: 'Solar Amber',
+        kaName: 'მზის ქარვა',
+        primaryHex: '#ff9d00',
+        primaryRgb: '255, 157, 0',
+        accentHex: '#fff066',
+        accentRgb: '255, 240, 102',
+        secondaryHex: '#ff5500',
+        bgHex: '#0d0701',
+        panelBg: 'rgba(24, 13, 2, 0.84)',
+        core: 0xff9d00,
+        particle: 0xfff066,
+        line: 0xff7700,
+        ring1: 0xff9d00,
+        ring2: 0xfff066,
+        ring3: 0x994400,
+        fog: 0x0d0701
+      }
+    };
+
+    let currentThemeKey = localStorage.getItem('jarvis_color_theme') || 'cyan';
+    if (!COLOR_THEMES[currentThemeKey]) currentThemeKey = 'cyan';
+
+    // Target 3D colors (populated after scene objects are initialized)
+    let targetColors = null;
+
+    function applyColorTheme(themeKey, announce = false, replyLang = 'en') {
+      const theme = COLOR_THEMES[themeKey] || COLOR_THEMES.cyan;
+      currentThemeKey = themeKey;
+      try {
+        localStorage.setItem('jarvis_color_theme', themeKey);
+      } catch (e) {}
+
+      const rootStyle = document.documentElement.style;
+      rootStyle.setProperty('--jarvis-primary', theme.primaryHex);
+      rootStyle.setProperty('--jarvis-primary-rgb', theme.primaryRgb);
+      rootStyle.setProperty('--jarvis-accent', theme.accentHex);
+      rootStyle.setProperty('--jarvis-accent-rgb', theme.accentRgb);
+      rootStyle.setProperty('--jarvis-secondary', theme.secondaryHex);
+      rootStyle.setProperty('--jarvis-bg', theme.bgHex);
+      rootStyle.setProperty('--jarvis-panel-bg', theme.panelBg);
+
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.theme === themeKey);
+      });
+
+      if (targetColors) {
+        targetColors.core.setHex(theme.core);
+        targetColors.particle.setHex(theme.particle);
+        targetColors.line.setHex(theme.line);
+        targetColors.ring1.setHex(theme.ring1);
+        targetColors.ring2.setHex(theme.ring2);
+        targetColors.ring3.setHex(theme.ring3);
+        targetColors.fog.setHex(theme.fog);
+      }
+
+      if (announce && typeof speak === 'function') {
+        const msg = replyLang === 'ka'
+          ? `ფერის სისტემა შეიცვალა: ${theme.kaName}.`
+          : `Color system updated to ${theme.name}, sir.`;
+        speak(msg, replyLang);
+      }
+    }
+
+    document.querySelectorAll('.theme-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        applyColorTheme(btn.dataset.theme, true, currentLang);
+      });
+    });
+
+    // ==========================================
+    // 1. THREE.JS 3D SCENE SETUP
+    // ==========================================
+    const initialTheme = COLOR_THEMES[currentThemeKey];
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(initialTheme.fog, 0.035);
+
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.set(0, 1.5, 9.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    document.body.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.8;
+
+    const jarvisGroup = new THREE.Group();
+    scene.add(jarvisGroup);
+
+    const coreGeo = new THREE.IcosahedronGeometry(1.2, 2);
+    const coreMat = new THREE.MeshBasicMaterial({
+      color: initialTheme.core,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.85
+    });
+    const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+    jarvisGroup.add(coreMesh);
+
+    const innerGlowGeo = new THREE.SphereGeometry(0.65, 32, 32);
+    const innerGlowMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const innerGlow = new THREE.Mesh(innerGlowGeo, innerGlowMat);
+    jarvisGroup.add(innerGlow);
+
+    const particleCount = 220;
+    const radius = 3.2;
+    const positions = new Float32Array(particleCount * 3);
+    const nodeVectors = [];
+
+    for (let i = 0; i < particleCount; i++) {
+      const phi = Math.acos(1 - 2 * (i + 0.5) / particleCount);
+      const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+      const x = radius * Math.sin(phi) * Math.cos(theta);
+      const y = radius * Math.sin(phi) * Math.sin(theta);
+      const z = radius * Math.cos(phi);
+
+      positions[i * 3] = x;
+      positions[i * 3 + 1] = y;
+      positions[i * 3 + 2] = z;
+      nodeVectors.push(new THREE.Vector3(x, y, z));
+    }
+
+    const particleGeo = new THREE.BufferGeometry();
+    particleGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const particleMat = new THREE.PointsMaterial({
+      color: initialTheme.particle,
+      size: 0.09,
+      transparent: true,
+      opacity: 0.9
+    });
+    const particleSystem = new THREE.Points(particleGeo, particleMat);
+    jarvisGroup.add(particleSystem);
+
+    const linePositions = [];
+    for (let i = 0; i < particleCount; i++) {
+      for (let j = i + 1; j < particleCount; j++) {
+        if (nodeVectors[i].distanceTo(nodeVectors[j]) < 1.15) {
+          linePositions.push(
+            nodeVectors[i].x, nodeVectors[i].y, nodeVectors[i].z,
+            nodeVectors[j].x, nodeVectors[j].y, nodeVectors[j].z
+          );
+        }
+      }
+    }
+    const lineGeo = new THREE.BufferGeometry();
+    lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(linePositions, 3));
+    const lineMat = new THREE.LineBasicMaterial({
+      color: initialTheme.line,
+      transparent: true,
+      opacity: 0.35
+    });
+    const neuralLines = new THREE.LineSegments(lineGeo, lineMat);
+    jarvisGroup.add(neuralLines);
+
+    function createRing(innerR, outerR, color, opacity) {
+      const geo = new THREE.RingGeometry(innerR, outerR, 64);
+      const mat = new THREE.MeshBasicMaterial({
+        color,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity
+      });
+      return { mesh: new THREE.Mesh(geo, mat), geo, mat };
+    }
+
+    const ring1Obj = createRing(3.8, 3.88, initialTheme.ring1, 0.6);
+    const ring2Obj = createRing(4.2, 4.25, initialTheme.ring2, 0.5);
+    const ring3Obj = createRing(4.6, 4.72, initialTheme.ring3, 0.3);
+    const ring1 = ring1Obj.mesh;
+    const ring2 = ring2Obj.mesh;
+    const ring3 = ring3Obj.mesh;
+    ring1.rotation.x = Math.PI / 3;
+    ring2.rotation.y = Math.PI / 4;
+    ring3.rotation.x = -Math.PI / 2.5;
+    jarvisGroup.add(ring1, ring2, ring3);
+
+    targetColors = {
+      core: new THREE.Color(initialTheme.core),
+      particle: new THREE.Color(initialTheme.particle),
+      line: new THREE.Color(initialTheme.line),
+      ring1: new THREE.Color(initialTheme.ring1),
+      ring2: new THREE.Color(initialTheme.ring2),
+      ring3: new THREE.Color(initialTheme.ring3),
+      fog: new THREE.Color(initialTheme.fog)
+    };
+    applyColorTheme(currentThemeKey, false);
+
+    // ==========================================
+    // 2. CAMERA HAND-TRACKING + 2-HAND SCALE
+    // ==========================================
+    const camBtn = document.getElementById('cam-btn');
+    const camResetBtn = document.getElementById('cam-reset-btn');
+    const handRadar = document.getElementById('hand-radar');
+    const radarCanvas = document.getElementById('radar-canvas');
+    const radarCtx = radarCanvas.getContext('2d');
+    const handXyEl = document.getElementById('hand-xy');
+    const handRotEl = document.getElementById('hand-rot');
+    const handScaleEl = document.getElementById('hand-scale');
+    const webcamVideo = document.getElementById('webcam-video');
+
+    let isHandCamActive = false;
+    let webcamStream = null;
+    let prevFrameData = null;
+
+    const trackCanvas = document.createElement('canvas');
+    trackCanvas.width = 96;
+    trackCanvas.height = 60;
+    const trackCtx = trackCanvas.getContext('2d', { willReadFrequently: true });
+
+    // Overall/1-hand position & rotation (-1..+1)
+    let handTargetX = 0;
+    let handTargetY = 0;
+    let handTargetRoll = 0;
+    let smoothHandX = 0;
+    let smoothHandY = 0;
+    let smoothHandRoll = 0;
+    let prevCenterX = 0;
+    let prevCenterY = 0;
+
+    // Two-hand cluster tracking for big / small scaling
+    let handA = null; // { x, y } normalized 0..1 in mirrored frame
+    let handB = null; // { x, y } normalized 0..1 in mirrored frame
+    let twoHandsActive = false;
+    let targetJarvisScale = 1.0;
+    let currentJarvisScale = 1.0;
+    let handDetected = false;
+
+    function setJarvisScale(nextScale) {
+      targetJarvisScale = THREE.MathUtils.clamp(nextScale, 0.45, 2.1);
+    }
+
+    function recenterHandTracking() {
+      handTargetX = 0;
+      handTargetY = 0;
+      handTargetRoll = 0;
+      smoothHandX = 0;
+      smoothHandY = 0;
+      smoothHandRoll = 0;
+      prevCenterX = 0;
+      prevCenterY = 0;
+      targetJarvisScale = 1.0;
+      currentJarvisScale = 1.0;
+      handA = null;
+      handB = null;
+      twoHandsActive = false;
+      jarvisGroup.position.set(0, 0, 0);
+      jarvisGroup.rotation.set(0, 0, 0);
+      jarvisGroup.scale.set(1, 1, 1);
+      handScaleEl.textContent = 'SIZE: 1.00x';
+    }
+
+    async function startHandCamera() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        statusEl.textContent = 'CAMERA NOT SUPPORTED IN THIS BROWSER';
+        camBtn.textContent = 'CAMERA ON';
+        return;
+      }
+
+      try {
+        webcamStream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 320 }, height: { ideal: 240 }, facingMode: 'user' },
+          audio: false
+        });
+        webcamVideo.srcObject = webcamStream;
+        await webcamVideo.play();
+
+        isHandCamActive = true;
+        prevFrameData = null;
+        controls.autoRotate = false;
+        camBtn.textContent = 'CAMERA OFF';
+        camBtn.classList.add('active');
+        handRadar.classList.add('visible');
+        statusEl.textContent = 'STATUS: 1-HAND MOVE/ROT + 2-HAND BIG/SMALL ACTIVE';
+      } catch (err) {
+        console.warn('Webcam error:', err);
+        camBtn.textContent = 'CAMERA ON';
+        camBtn.classList.remove('active');
+        statusEl.textContent = 'CAMERA ACCESS DENIED OR UNAVAILABLE';
+      }
+    }
+
+    function stopHandCamera() {
+      isHandCamActive = false;
+      handDetected = false;
+      prevFrameData = null;
+
+      if (webcamStream) {
+        webcamStream.getTracks().forEach(track => track.stop());
+        webcamStream = null;
+      }
+      webcamVideo.srcObject = null;
+
+      controls.autoRotate = true;
+      camBtn.textContent = 'CAMERA ON';
+      camBtn.classList.remove('active');
+      handRadar.classList.remove('visible');
+      recenterHandTracking();
+      statusEl.textContent = UI_STRINGS[currentLang].statusReady;
+    }
+
+    camBtn.addEventListener('click', () => {
+      if (isHandCamActive) stopHandCamera();
+      else startHandCamera();
+    });
+
+    camResetBtn.addEventListener('click', () => {
+      recenterHandTracking();
+      speak(currentLang === 'ka' ? 'პოზიცია და ზომა განულდა.' : 'Position and scale reset, sir.');
+    });
+
+    // Detects 1-hand position/tilt AND splits active motion into Left/Right two-hand clusters for big/small scale
+    function updateHandTracking() {
+      if (!isHandCamActive || webcamVideo.readyState < 2) return;
+
+      trackCtx.save();
+      trackCtx.scale(-1, 1);
+      trackCtx.drawImage(webcamVideo, -trackCanvas.width, 0, trackCanvas.width, trackCanvas.height);
+      trackCtx.restore();
+
+      const frame = trackCtx.getImageData(0, 0, trackCanvas.width, trackCanvas.height);
+      const data = frame.data;
+
+      if (!prevFrameData || prevFrameData.length !== data.length) {
+        prevFrameData = new Uint8ClampedArray(data);
+        return;
+      }
+
+      const activePoints = [];
+      let sumX = 0;
+      let sumY = 0;
+
+      for (let y = 0; y < trackCanvas.height; y++) {
+        for (let x = 0; x < trackCanvas.width; x++) {
+          const idx = (y * trackCanvas.width + x) * 4;
+          const diff =
+            Math.abs(data[idx] - prevFrameData[idx]) +
+            Math.abs(data[idx + 1] - prevFrameData[idx + 1]) +
+            Math.abs(data[idx + 2] - prevFrameData[idx + 2]);
+
+          if (diff > 48) {
+            const nx = x / trackCanvas.width;
+            const ny = y / trackCanvas.height;
+            activePoints.push({ x: nx, y: ny });
+            sumX += nx;
+            sumY += ny;
+          }
+        }
+      }
+
+      prevFrameData.set(data);
+
+      const count = activePoints.length;
+      if (count > 22) {
+        handDetected = true;
+        const meanX = sumX / count;
+        const meanY = sumY / count;
+
+        // Split into left-side and right-side clusters to detect two hands
+        const leftPts = activePoints.filter(p => p.x < meanX - 0.05);
+        const rightPts = activePoints.filter(p => p.x >= meanX + 0.05);
+
+        if (leftPts.length >= 10 && rightPts.length >= 10) {
+          twoHandsActive = true;
+          const lx = leftPts.reduce((acc, p) => acc + p.x, 0) / leftPts.length;
+          const ly = leftPts.reduce((acc, p) => acc + p.y, 0) / leftPts.length;
+          const rx = rightPts.reduce((acc, p) => acc + p.x, 0) / rightPts.length;
+          const ry = rightPts.reduce((acc, p) => acc + p.y, 0) / rightPts.length;
+
+          handA = { x: lx, y: ly };
+          handB = { x: rx, y: ry };
+
+          // Distance between two hands (typically ~0.15 close together to ~0.75 far apart)
+          const handDist = Math.hypot(rx - lx, ry - ly);
+          // Map handDist [0.16 .. 0.72] -> scale [0.55x .. 1.95x]
+          const mappedScale = THREE.MathUtils.mapLinear(handDist, 0.16, 0.72, 0.55, 1.95);
+          setJarvisScale(mappedScale);
+
+          // Tilt roll from the line connecting both hands
+          const handAngle = Math.atan2(ry - ly, rx - lx);
+          handTargetRoll = THREE.MathUtils.clamp(-handAngle * 1.4, -0.95, 0.95);
+
+          const midX = ((lx + rx) * 0.5) * 2 - 1;
+          const midY = -(((ly + ry) * 0.5) * 2 - 1);
+          handTargetX = THREE.MathUtils.clamp(midX * 1.15, -1, 1);
+          handTargetY = THREE.MathUtils.clamp(midY * 1.05, -1, 1);
+        } else {
+          twoHandsActive = false;
+          handA = { x: meanX, y: meanY };
+          handB = null;
+
+          const nx = meanX * 2 - 1;
+          const ny = -(meanY * 2 - 1);
+          const deltaX = nx - prevCenterX;
+          const deltaY = ny - prevCenterY;
+          const motionTilt = THREE.MathUtils.clamp((deltaX * 4.2) - (deltaY * 1.4), -0.9, 0.9);
+
+          handTargetX = THREE.MathUtils.clamp(nx * 1.25, -1, 1);
+          handTargetY = THREE.MathUtils.clamp(ny * 1.15, -1, 1);
+          handTargetRoll = THREE.MathUtils.lerp(handTargetRoll, motionTilt, 0.35);
+
+          prevCenterX = nx;
+          prevCenterY = ny;
+        }
+      } else {
+        handDetected = false;
+        twoHandsActive = false;
+        handTargetRoll = THREE.MathUtils.lerp(handTargetRoll, 0, 0.08);
+      }
+
+      smoothHandX = THREE.MathUtils.lerp(smoothHandX, handTargetX, 0.14);
+      smoothHandY = THREE.MathUtils.lerp(smoothHandY, handTargetY, 0.14);
+      smoothHandRoll = THREE.MathUtils.lerp(smoothHandRoll, handTargetRoll, 0.14);
+      currentJarvisScale = THREE.MathUtils.lerp(currentJarvisScale, targetJarvisScale, 0.12);
+
+      jarvisGroup.position.x = THREE.MathUtils.lerp(jarvisGroup.position.x, smoothHandX * 2.4, 0.15);
+      jarvisGroup.position.y = THREE.MathUtils.lerp(jarvisGroup.position.y, smoothHandY * 1.6, 0.15);
+
+      jarvisGroup.rotation.y = THREE.MathUtils.lerp(jarvisGroup.rotation.y, smoothHandX * 0.95, 0.15);
+      jarvisGroup.rotation.x = THREE.MathUtils.lerp(jarvisGroup.rotation.x, -smoothHandY * 0.65, 0.15);
+      jarvisGroup.rotation.z = THREE.MathUtils.lerp(jarvisGroup.rotation.z, -smoothHandRoll * 0.75, 0.15);
+
+      // Update Radar UI
+      radarCtx.clearRect(0, 0, radarCanvas.width, radarCanvas.height);
+      radarCtx.strokeStyle = 'rgba(0, 229, 255, 0.2)';
+      radarCtx.lineWidth = 1;
+      radarCtx.beginPath();
+      radarCtx.moveTo(radarCanvas.width / 2, 0);
+      radarCtx.lineTo(radarCanvas.width / 2, radarCanvas.height);
+      radarCtx.moveTo(0, radarCanvas.height / 2);
+      radarCtx.lineTo(radarCanvas.width, radarCanvas.height / 2);
+      radarCtx.stroke();
+
+      if (twoHandsActive && handA && handB) {
+        const ax = handA.x * radarCanvas.width;
+        const ay = handA.y * radarCanvas.height;
+        const bx = handB.x * radarCanvas.width;
+        const by = handB.y * radarCanvas.height;
+
+        radarCtx.strokeStyle = '#ffaa00';
+        radarCtx.lineWidth = 1.5;
+        radarCtx.beginPath();
+        radarCtx.moveTo(ax, ay);
+        radarCtx.lineTo(bx, by);
+        radarCtx.stroke();
+
+        [ [ax, ay], [bx, by] ].forEach(([px, py]) => {
+          radarCtx.fillStyle = 'rgba(255, 170, 0, 0.45)';
+          radarCtx.beginPath();
+          radarCtx.arc(px, py, 8, 0, Math.PI * 2);
+          radarCtx.fill();
+          radarCtx.stroke();
+        });
+      } else {
+        const rx = ((smoothHandX + 1) / 2) * radarCanvas.width;
+        const ry = ((1 - smoothHandY) / 2) * radarCanvas.height;
+
+        radarCtx.save();
+        radarCtx.translate(rx, ry);
+        radarCtx.rotate(-smoothHandRoll);
+        radarCtx.strokeStyle = handDetected ? '#ffaa00' : '#00e5ff';
+        radarCtx.fillStyle = handDetected ? 'rgba(255, 170, 0, 0.35)' : 'rgba(0, 229, 255, 0.25)';
+        radarCtx.lineWidth = 2;
+        radarCtx.beginPath();
+        radarCtx.arc(0, 0, 10, 0, Math.PI * 2);
+        radarCtx.fill();
+        radarCtx.stroke();
+        radarCtx.beginPath();
+        radarCtx.moveTo(0, 0);
+        radarCtx.lineTo(0, -14);
+        radarCtx.stroke();
+        radarCtx.restore();
+      }
+
+      const deg = Math.round(THREE.MathUtils.radToDeg(-smoothHandRoll));
+      const safeX = Number.isFinite(smoothHandX) ? smoothHandX : 0;
+      const safeY = Number.isFinite(smoothHandY) ? smoothHandY : 0;
+      const safeDeg = Number.isFinite(deg) ? deg : 0;
+      const safeScale = Number.isFinite(currentJarvisScale) ? currentJarvisScale : 1;
+      handXyEl.textContent = `X: ${safeX.toFixed(2)} | Y: ${safeY.toFixed(2)}`;
+      handRotEl.textContent = `ROT: ${safeDeg}°`;
+      handScaleEl.textContent = `SIZE: ${safeScale.toFixed(2)}x${twoHandsActive ? ' (2H)' : ''}`;
+    }
+
+    // ==========================================
+    // 3. LANGUAGE & BRAIN ALIAS SYSTEM (EN + KA)
+    // ==========================================
+    let currentLang = 'en';
+    let lastSpokenText = 'Hello, sir. All systems are online and ready for communication.';
+
+    const UI_STRINGS = {
+      en: {
+        statusReady: 'SYSTEM ONLINE — KA VOICE + 2-HAND CAM READY',
+        statusListening: 'STATUS: VOICE & TEXT ACTIVE (EN) — SPEAK NOW',
+        statusMuted: 'STATUS: TEXT MODE ACTIVE — MIC MUTED',
+        statusSpeaking: 'STATUS: J.A.R.V.I.S. SPEAKING...',
+        memoryTitle: 'NEURAL MEMORY',
+        shortPlaceholder: 'Short (e.g. იუ / sp)',
+        targetPlaceholder: 'URL (e.g. spotify.com)',
+        teachBtn: '+ TEACH SHORTCUT',
+        inputPlaceholder: "Try 'გამარჯობა როგორ ხარ', 'make jarvis bigger', 'cam on', 'yt', or 'გახსენი იუთუბი'...",
+        sendBtn: 'EXECUTE',
+        micOff: 'MIC: OFF',
+        micOn: 'MIC: ON',
+        testVoiceBtn: 'SPEAK'
+      },
+      ka: {
+        statusReady: 'სისტემა ჩართულია — ქართული ხმა და 2-ხელიანი კამერა მზადაა',
+        statusListening: 'სტატუსი: ხმა და ტექსტი აქტიურია (ქართული) — ისაუბრეთ...',
+        statusMuted: 'სტატუსი: ტექსტური რეჟიმი — მიკროფონი გამორთულია',
+        statusSpeaking: 'სტატუსი: ჯარვისი საუბრობს...',
+        memoryTitle: 'მეხსიერება',
+        shortPlaceholder: 'მოკლე (მაგ. იუ)',
+        targetPlaceholder: 'მისამართი (მაგ. youtube.com)',
+        teachBtn: '+ დამახსოვრება',
+        inputPlaceholder: "მითხარით 'გამარჯობა როგორ ხარ', 'გადიდდი', 'კამერა ჩართე', 'იუ' ან 'გახსენი იუთუბი'...",
+        sendBtn: 'გაშვება',
+        micOff: 'მიკ: გამორთ.',
+        micOn: 'მიკ: ჩართ.',
+        testVoiceBtn: 'ხმა'
+      }
+    };
+
+    const DEFAULT_ALIASES = {
+      yt: { name: 'YouTube', kaName: 'იუთუბი', url: 'https://www.youtube.com', searchUrl: 'https://www.youtube.com/results?search_query=' },
+      youtube: { name: 'YouTube', kaName: 'იუთუბი', url: 'https://www.youtube.com', searchUrl: 'https://www.youtube.com/results?search_query=' },
+      'იუ': { name: 'YouTube', kaName: 'იუთუბი', url: 'https://www.youtube.com', searchUrl: 'https://www.youtube.com/results?search_query=' },
+      'იუთუბი': { name: 'YouTube', kaName: 'იუთუბი', url: 'https://www.youtube.com', searchUrl: 'https://www.youtube.com/results?search_query=' },
+      'იუტუბი': { name: 'YouTube', kaName: 'იუთუბი', url: 'https://www.youtube.com', searchUrl: 'https://www.youtube.com/results?search_query=' },
+
+      fb: { name: 'Facebook', kaName: 'ფეისბუქი', url: 'https://www.facebook.com', searchUrl: 'https://www.facebook.com/search/top?q=' },
+      facebook: { name: 'Facebook', kaName: 'ფეისბუქი', url: 'https://www.facebook.com', searchUrl: 'https://www.facebook.com/search/top?q=' },
+      'ფბ': { name: 'Facebook', kaName: 'ფეისბუქი', url: 'https://www.facebook.com', searchUrl: 'https://www.facebook.com/search/top?q=' },
+      'ფეისბუქი': { name: 'Facebook', kaName: 'ფეისბუქი', url: 'https://www.facebook.com', searchUrl: 'https://www.facebook.com/search/top?q=' },
+
+      ig: { name: 'Instagram', kaName: 'ინსტაგრამი', url: 'https://www.instagram.com', searchUrl: null },
+      insta: { name: 'Instagram', kaName: 'ინსტაგრამი', url: 'https://www.instagram.com', searchUrl: null },
+      instagram: { name: 'Instagram', kaName: 'ინსტაგრამი', url: 'https://www.instagram.com', searchUrl: null },
+      'ინსტა': { name: 'Instagram', kaName: 'ინსტაგრამი', url: 'https://www.instagram.com', searchUrl: null },
+      'ინსტაგრამი': { name: 'Instagram', kaName: 'ინსტაგრამი', url: 'https://www.instagram.com', searchUrl: null },
+
+      g: { name: 'Google', kaName: 'გუგლი', url: 'https://www.google.com', searchUrl: 'https://www.google.com/search?q=' },
+      google: { name: 'Google', kaName: 'გუგლი', url: 'https://www.google.com', searchUrl: 'https://www.google.com/search?q=' },
+      'გუგლი': { name: 'Google', kaName: 'გუგლი', url: 'https://www.google.com', searchUrl: 'https://www.google.com/search?q=' },
+
+      gh: { name: 'GitHub', kaName: 'GitHub', url: 'https://github.com', searchUrl: 'https://github.com/search?q=' },
+      github: { name: 'GitHub', kaName: 'GitHub', url: 'https://github.com', searchUrl: 'https://github.com/search?q=' },
+      gm: { name: 'Gmail', kaName: 'Gmail', url: 'https://mail.google.com', searchUrl: null },
+      gmail: { name: 'Gmail', kaName: 'Gmail', url: 'https://mail.google.com', searchUrl: null },
+      wa: { name: 'WhatsApp', kaName: 'WhatsApp', url: 'https://web.whatsapp.com', searchUrl: null },
+      whatsapp: { name: 'WhatsApp', kaName: 'WhatsApp', url: 'https://web.whatsapp.com', searchUrl: null },
+      rd: { name: 'Reddit', kaName: 'Reddit', url: 'https://www.reddit.com', searchUrl: 'https://www.reddit.com/search/?q=' },
+      reddit: { name: 'Reddit', kaName: 'Reddit', url: 'https://www.reddit.com', searchUrl: 'https://www.reddit.com/search/?q=' },
+      gpt: { name: 'ChatGPT', kaName: 'ChatGPT', url: 'https://chatgpt.com', searchUrl: null }
+    };
+
+    function loadCustomAliases() {
+      try {
+        return JSON.parse(localStorage.getItem('jarvis_custom_aliases_v2') || '{}');
+      } catch {
+        return {};
+      }
+    }
+
+    let customAliases = loadCustomAliases();
+
+    function getAllAliases() {
+      return { ...DEFAULT_ALIASES, ...customAliases };
+    }
+
+    function normalizeUrl(rawTarget) {
+      let cleaned = rawTarget.trim();
+      if (!/^https?:\/\//i.test(cleaned)) {
+        if (!cleaned.includes('.')) cleaned += '.com';
+        cleaned = 'https://' + cleaned;
+      }
+      return cleaned;
+    }
+
+    function saveShortcut(shortKey, targetValue) {
+      const key = shortKey.toLowerCase().trim().replace(/\s+/g, '');
+      if (!key || !targetValue.trim()) return null;
+
+      const url = normalizeUrl(targetValue);
+      const label = targetValue.trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
+      customAliases[key] = {
+        name: label,
+        kaName: label,
+        url,
+        searchUrl: null
+      };
+      localStorage.setItem('jarvis_custom_aliases_v2', JSON.stringify(customAliases));
+      renderAliasPanel();
+      return { key, name: label, url };
+    }
+
+    const aliasListEl = document.getElementById('alias-list');
+    const memoryCountEl = document.getElementById('memory-count');
+    const teachForm = document.getElementById('teach-form');
+    const shortInput = document.getElementById('short-input');
+    const targetInput = document.getElementById('target-input');
+
+    function renderAliasPanel() {
+      const all = getAllAliases();
+      const displayKeys = ['yt', 'იუ', 'fb', 'ფბ', 'ig', 'ინსტა', 'g', 'გუგლი', ...Object.keys(customAliases)];
+      const uniqueKeys = [...new Set(displayKeys)];
+      memoryCountEl.textContent = `${uniqueKeys.length}`;
+      aliasListEl.innerHTML = uniqueKeys
+        .filter(k => all[k])
+        .map(k => {
+          const item = all[k];
+          const label = currentLang === 'ka' ? (item.kaName || item.name) : item.name;
+          const delBtn = Object.prototype.hasOwnProperty.call(customAliases, k)
+            ? `<button type="button" class="alias-del-btn" data-del-key="${k}" title="Remove shortcut">×</button>`
+            : '';
+          return `<div class="alias-row"><span class="alias-key">${k}</span><span>→ ${label}</span>${delBtn}</div>`;
+        })
+        .join('');
+
+      aliasListEl.querySelectorAll('.alias-del-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const keyToDelete = btn.dataset.delKey;
+          if (keyToDelete && Object.prototype.hasOwnProperty.call(customAliases, keyToDelete)) {
+            delete customAliases[keyToDelete];
+            try {
+              localStorage.setItem('jarvis_custom_aliases_v2', JSON.stringify(customAliases));
+            } catch (e) {}
+            renderAliasPanel();
+          }
+        });
+      });
+    }
+
+    teachForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const learned = saveShortcut(shortInput.value, targetInput.value);
+      if (learned) {
+        shortInput.value = '';
+        targetInput.value = '';
+        const msg = currentLang === 'ka'
+          ? `შევინახე მალსახმობი: "${learned.key}" → ${learned.name}.`
+          : `Saved shortcut, sir: "${learned.key}" → ${learned.name}.`;
+        speak(msg, currentLang);
+      }
+    });
+
+    // ==========================================
+    // 4. SPEECH RECOGNITION & UPGRADED GEORGIAN VOICEOVER
+    // ==========================================
+    const commandBar = document.getElementById('command-bar');
+    const textInput = document.getElementById('text-input');
+    const micBtn = document.getElementById('mic-btn');
+    const sendBtn = document.getElementById('send-btn');
+    const statusEl = document.getElementById('status');
+    const micDiagEl = document.getElementById('mic-diag');
+    const voiceoverDiagEl = document.getElementById('voiceover-diag');
+    const userSpeechEl = document.getElementById('user-speech');
+    const jarvisReplyEl = document.getElementById('jarvis-reply');
+    const langEnBtn = document.getElementById('lang-en');
+    const langKaBtn = document.getElementById('lang-ka');
+    const voiceSelect = document.getElementById('voice-select');
+    const kaEndpointInput = document.getElementById('ka-endpoint-input');
+    const testVoiceBtn = document.getElementById('test-voice-btn');
+    const kaVoiceBtn = document.getElementById('ka-voice-btn');
+
+    let audioContext, analyser, dataArray;
+    let isListening = false;
+    let isSpeaking = false;
+    let isRestartingForLang = false;
+    let recognition = null;
+    let recognitionRestartTimer = null;
+    let speechApiFailed = false;
+    let micSilenceFrames = 0;
+    let micVoiceFrames = 0;
+    let lastProcessedPhrase = '';
+    let lastProcessedAt = 0;
+    let availableVoices = [];
+    let kaAudioElement = null;
+    let syllablePulseTimer = null;
+
+    const SAVED_KA_ENDPOINT = (() => {
+      try {
+        return localStorage.getItem('jarvis_ka_tts_endpoint') || '';
+      } catch (e) {
+        return '';
+      }
+    })();
+
+    function updateMicVolumeAndFallback() {
+      if (!analyser || !dataArray || !isListening) return 0;
+
+      analyser.getByteTimeDomainData(dataArray);
+      let sumSquares = 0;
+      for (let i = 0; i < dataArray.length; i++) {
+        const centered = (dataArray[i] - 128) / 128;
+        sumSquares += centered * centered;
+      }
+      const rms = Math.sqrt(sumSquares / dataArray.length);
+      const pct = Math.min(100, Math.round(rms * 320));
+
+      if (!isSpeaking) {
+        if (pct > 5) {
+          micDiagEl.textContent = `MIC LEVEL: ${pct}% ACTIVE (${currentLang === 'ka' ? 'ka-GE' : 'en-US'})`;
+        } else {
+          micDiagEl.textContent = `MIC LEVEL: LISTENING (${currentLang === 'ka' ? 'ka-GE' : 'en-US'})`;
+        }
+      }
+
+      // If browser SpeechRecognition is unavailable or blocked by network/service, trigger a helpful prompt on spoken audio
+      if (speechApiFailed && !isSpeaking) {
+        if (rms > 0.045) {
+          micVoiceFrames++;
+          micSilenceFrames = 0;
+        } else if (micVoiceFrames > 0) {
+          micSilenceFrames++;
+        }
+
+        if (micVoiceFrames >= 8 && micSilenceFrames >= 24) {
+          micVoiceFrames = 0;
+          micSilenceFrames = 0;
+          const fallbackPrompt = currentLang === 'ka'
+            ? 'გამარჯობა ჯარვის'
+            : 'hello jarvis';
+          userSpeechEl.textContent = 'YOU: "[Voice captured — speech server fallback]"';
+          processCommand(fallbackPrompt);
+        }
+      }
+
+      return Math.min(1.5, rms * 5.5);
+    }
+
+    if (SAVED_KA_ENDPOINT) {
+      kaEndpointInput.value = SAVED_KA_ENDPOINT;
+    }
+    kaEndpointInput.addEventListener('change', () => {
+      try {
+        localStorage.setItem('jarvis_ka_tts_endpoint', kaEndpointInput.value.trim());
+      } catch (e) {}
+      updateVoiceoverIndicator();
+    });
+
+    function findGeorgianVoice() {
+      const kaExact = availableVoices.find(v => v.lang.toLowerCase() === 'ka-ge');
+      if (kaExact) return kaExact;
+      const kaPrefix = availableVoices.find(v => v.lang.toLowerCase().startsWith('ka'));
+      if (kaPrefix) return kaPrefix;
+      return availableVoices.find(v => /georgian|ქართულ/i.test(v.name)) || null;
+    }
+
+    function updateVoiceoverIndicator() {
+      const kaVoice = findGeorgianVoice();
+      const customUrl = kaEndpointInput.value.trim();
+      if (customUrl) {
+        voiceoverDiagEl.textContent = 'KA VOICEOVER: CUSTOM ENDPOINT + NATIVE/PULSE FALLBACK';
+      } else if (kaVoice) {
+        voiceoverDiagEl.textContent = `KA VOICEOVER: NATIVE (${kaVoice.name} / ${kaVoice.lang})`;
+      } else {
+        voiceoverDiagEl.textContent = 'KA VOICEOVER: SYLLABLE-PACED SYNTH FALLBACK (NO ka-GE VOICE)';
+      }
+    }
+
+    function populateVoices() {
+      if (!('speechSynthesis' in window)) {
+        updateVoiceoverIndicator();
+        return;
+      }
+      availableVoices = window.speechSynthesis.getVoices();
+      const previousSelection = voiceSelect.value;
+
+      voiceSelect.innerHTML = '<option value="">Auto Voice (Best Match)</option>';
+      availableVoices.forEach((voice, index) => {
+        const option = document.createElement('option');
+        option.value = String(index);
+        const isKa = voice.lang.toLowerCase().startsWith('ka') || /georgian|ქართულ/i.test(voice.name);
+        option.textContent = `${isKa ? '★ KA: ' : ''}${voice.name} (${voice.lang})`;
+        voiceSelect.appendChild(option);
+      });
+
+      if (previousSelection && availableVoices[Number(previousSelection)]) {
+        voiceSelect.value = previousSelection;
+      }
+      updateVoiceoverIndicator();
+    }
+
+    populateVoices();
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = populateVoices;
+    }
+
+    function containsGeorgian(str) {
+      return /[\u10A0-\u10FF]/.test(str);
+    }
+
+    function applyLanguageUI(lang, shouldSpeak = false) {
+      currentLang = lang;
+      const s = UI_STRINGS[lang];
+      document.getElementById('memory-title').textContent = s.memoryTitle;
+      shortInput.placeholder = s.shortPlaceholder;
+      targetInput.placeholder = s.targetPlaceholder;
+      document.getElementById('teach-btn').textContent = s.teachBtn;
+      textInput.placeholder = s.inputPlaceholder;
+      sendBtn.textContent = s.sendBtn;
+      testVoiceBtn.textContent = s.testVoiceBtn;
+      micBtn.textContent = isListening ? s.micOn : s.micOff;
+
+      if (!isSpeaking) {
+        statusEl.textContent = isListening ? s.statusListening : s.statusReady;
+      }
+
+      langEnBtn.classList.toggle('active', lang === 'en');
+      langKaBtn.classList.toggle('active', lang === 'ka');
+
+      if (recognition && isListening) {
+        isRestartingForLang = true;
+        recognition.lang = lang === 'ka' ? 'ka-GE' : 'en-US';
+        try { recognition.stop(); } catch (e) {
+          isRestartingForLang = false;
+        }
+      }
+
+      renderAliasPanel();
+      updateVoiceoverIndicator();
+
+      if (shouldSpeak) {
+        if (lang === 'ka') {
+          speak('გამარჯობა! გადავედი ქართულ რეჟიმზე. რით შემიძლია დაგეხმაროთ?', 'ka');
+        } else {
+          speak('Switched to English, sir. How are you doing today?', 'en');
+        }
+      }
+    }
+
+    langEnBtn.addEventListener('click', () => {
+      applyLanguageUI('en', true);
+    });
+
+    langKaBtn.addEventListener('click', () => {
+      applyLanguageUI('ka', true);
+    });
+
+    kaVoiceBtn.addEventListener('click', () => {
+      applyLanguageUI('ka', false);
+      speak('გამარჯობა, მე ვარ ჯარვისი. ქართული ხმოვანი სისტემა აქტიურია.', 'ka');
+    });
+
+    testVoiceBtn.addEventListener('click', () => {
+      const phrase = currentLang === 'ka'
+        ? 'გამარჯობა, მე ვარ ჯარვისი. მზად ვარ სასაუბროდ და დასახმარებლად.'
+        : (lastSpokenText || 'Hello, sir. Voice synthesis is online and ready.');
+      speak(phrase, currentLang);
+    });
+
+    renderAliasPanel();
+
+    async function setupAudioVisualizer() {
+      if (audioContext) {
+        if (audioContext.state === 'suspended') {
+          await audioContext.resume();
+        }
+        return true;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          }
+        });
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        const source = audioContext.createMediaStreamSource(stream);
+        analyser = audioContext.createAnalyser();
+        analyser.fftSize = 256;
+        source.connect(analyser);
+        dataArray = new Uint8Array(analyser.frequencyBinCount);
+        micDiagEl.textContent = 'MIC LEVEL: HARDWARE STREAM CONNECTED';
+        return true;
+      } catch (err) {
+        console.warn('Microphone audio stream error:', err);
+        micDiagEl.textContent = `MIC LEVEL: STREAM UNAVAILABLE (${err.name || 'Error'})`;
+        return false;
+      }
+    }
+
+    let fallbackSpeechTimeout = null;
+
+    function stopActiveVoiceover() {
+      clearTimeout(fallbackSpeechTimeout);
+      clearInterval(syllablePulseTimer);
+      syllablePulseTimer = null;
+      if (kaAudioElement) {
+        try {
+          kaAudioElement.pause();
+          kaAudioElement.currentTime = 0;
+        } catch (e) {}
+        kaAudioElement = null;
+      }
+      if ('speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch (e) {}
+      }
+    }
+
+    function endVoiceoverSession() {
+      clearInterval(syllablePulseTimer);
+      syllablePulseTimer = null;
+      isSpeaking = false;
+      statusEl.textContent = isListening
+        ? UI_STRINGS[currentLang].statusListening
+        : UI_STRINGS[currentLang].statusReady;
+    }
+
+    function runSyllableFallbackVoiceover(text) {
+      const kaChars = (text.match(/[\u10D0-\u10FF]/g) || []).length;
+      const estimatedMs = Math.min(9000, Math.max(1600, (kaChars * 85) + 600));
+      isSpeaking = true;
+      statusEl.textContent = UI_STRINGS[currentLang].statusSpeaking;
+      voiceoverDiagEl.textContent = 'KA VOICEOVER: PLAYING SYLLABLE-PACED VISUAL PULSE';
+
+      let ticks = 0;
+      syllablePulseTimer = setInterval(() => {
+        ticks++;
+        if (ticks * 120 >= estimatedMs) {
+          endVoiceoverSession();
+          updateVoiceoverIndicator();
+        }
+      }, 120);
+    }
+
+    function speak(text, langOverride = null) {
+      lastSpokenText = text;
+      jarvisReplyEl.textContent = `J.A.R.V.I.S.: "${text}"`;
+
+      const activeLang = langOverride || (containsGeorgian(text) ? 'ka' : currentLang);
+      stopActiveVoiceover();
+
+      // Optional external Georgian TTS endpoint (?text=...)
+      const customKaUrl = kaEndpointInput.value.trim();
+      if (activeLang === 'ka' && customKaUrl) {
+        const sep = customKaUrl.includes('?') ? '&' : '?';
+        const audioUrl = `${customKaUrl}${sep}text=${encodeURIComponent(text)}`;
+        const audio = new Audio(audioUrl);
+        kaAudioElement = audio;
+        isSpeaking = true;
+        statusEl.textContent = UI_STRINGS[currentLang].statusSpeaking;
+        voiceoverDiagEl.textContent = 'KA VOICEOVER: STREAMING CUSTOM ENDPOINT';
+
+        audio.onended = () => {
+          kaAudioElement = null;
+          endVoiceoverSession();
+          updateVoiceoverIndicator();
+        };
+        audio.onerror = () => {
+          kaAudioElement = null;
+          runSyllableFallbackVoiceover(text);
+        };
+        audio.play().catch(() => {
+          kaAudioElement = null;
+          runSyllableFallbackVoiceover(text);
+        });
+        return;
+      }
+
+      if (!('speechSynthesis' in window)) {
+        if (activeLang === 'ka') runSyllableFallbackVoiceover(text);
+        return;
+      }
+      if (availableVoices.length === 0) populateVoices();
+
+      const utterance = new SpeechSynthesisUtterance(text);
+
+      let chosenVoice = null;
+      if (voiceSelect.value !== '' && availableVoices[Number(voiceSelect.value)]) {
+        chosenVoice = availableVoices[Number(voiceSelect.value)];
+      } else if (activeLang === 'ka') {
+        chosenVoice = findGeorgianVoice();
+      } else {
+        chosenVoice =
+          availableVoices.find(v =>
+            v.lang.includes('en-GB') &&
+            (v.name.includes('Male') || v.name.includes('Daniel') || v.name.includes('George') || v.name.includes('Google UK English Male'))
+          ) ||
+          availableVoices.find(v => v.lang.includes('en-GB')) ||
+          availableVoices.find(v => v.lang.toLowerCase().startsWith('en')) ||
+          availableVoices[0];
+      }
+
+      if (chosenVoice) {
+        utterance.voice = chosenVoice;
+        utterance.lang = chosenVoice.lang;
+      } else {
+        utterance.lang = activeLang === 'ka' ? 'ka-GE' : 'en-US';
+      }
+
+      utterance.pitch = activeLang === 'ka' ? 1.0 : 0.92;
+      utterance.rate = activeLang === 'ka' ? 0.9 : 1.04;
+      utterance.volume = 1.0;
+
+      utterance.onstart = () => {
+        isSpeaking = true;
+        statusEl.textContent = UI_STRINGS[currentLang].statusSpeaking;
+      };
+
+      utterance.onend = () => {
+        endVoiceoverSession();
+      };
+
+      utterance.onerror = () => {
+        if (activeLang === 'ka' && !chosenVoice) {
+          runSyllableFallbackVoiceover(text);
+        } else {
+          endVoiceoverSession();
+        }
+      };
+
+      try {
+        window.speechSynthesis.speak(utterance);
+      } catch (e) {
+        if (activeLang === 'ka') runSyllableFallbackVoiceover(text);
+        return;
+      }
+
+      isSpeaking = true;
+      statusEl.textContent = UI_STRINGS[currentLang].statusSpeaking;
+
+      if (activeLang === 'ka' && !chosenVoice) {
+        fallbackSpeechTimeout = setTimeout(() => {
+          if (!window.speechSynthesis.speaking) {
+            runSyllableFallbackVoiceover(text);
+          }
+        }, 700);
+      } else {
+        fallbackSpeechTimeout = setTimeout(() => {
+          if (!window.speechSynthesis.speaking) {
+            endVoiceoverSession();
+          }
+        }, 2500);
+      }
+    }
+
+    function launchSite(url, siteName, lang = currentLang) {
+      try {
+        window.open(url, '_blank', 'noopener,noreferrer');
+      } catch (e) {}
+      return lang === 'ka'
+        ? `ვხსნი ${siteName}-ს.`
+        : `Opening ${siteName}, sir.`;
+    }
+
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    const apiKey = "";
+    const GEMINI_MODEL = "gemini-3-flash-preview";
+
+    const JARVIS_SYSTEM_PROMPT = `You are J.A.R.V.I.S. (Just A Rather Very Intelligent System), Tony Stark's hyper-intelligent, witty, polite AI assistant.
+Rules:
+- Keep responses concise (1 to 3 sentences) and natural.
+- If the user writes or speaks in Georgian (ქართული), reply fluently in natural Georgian (ქართული).
+- If the user writes or speaks in English, reply in English addressing the user politely as "sir".
+- Do not use markdown bullet lists or emojis unless helpful.`;
+
+    async function queryGeminiBrain(promptText, lang) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 7000);
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: JARVIS_SYSTEM_PROMPT }] },
+            contents: [
+              {
+                role: 'user',
+                parts: [{ text: `[Preferred language: ${lang === 'ka' ? 'Georgian (ka-GE)' : 'English (en-US)'}] ${promptText}` }]
+              }
+            ],
+            generationConfig: {
+              temperature: 0.7,
+              maxOutputTokens: 180
+            }
+          })
+        });
+        clearTimeout(timeoutId);
+        if (!res.ok) return null;
+        const data = await res.json();
+        const candidateText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        return candidateText ? candidateText.trim() : null;
+      } catch (err) {
+        clearTimeout(timeoutId);
+        return null;
+      }
+    }
+
+    function generateConversationReply(cleaned, rawInput, lang) {
+      const asksHowAreYou =
+        /\b(how are you|how r u|how's it going|hows it going|what's up|whats up|sup|how do you do)\b/i.test(cleaned) ||
+        /(როგორ ხარ|როგორ ხართ|რას შვრები|რას შვრებით|როგორ მიდის საქმეები|რა ხდება|აბა როგორ ხარ)/i.test(cleaned);
+
+      const isGreeting =
+        /\b(hello|hi|hey|good morning|good afternoon|good evening)\b/i.test(cleaned) ||
+        /(გამარჯობა|სალამი|გაუმარჯოს|დილა მშვიდობისა|საღამო მშვიდობისა|ჰეი)/i.test(cleaned);
+
+      if (asksHowAreYou) {
+        return lang === 'ka'
+          ? pickRandom([
+              'მადლობა, შესანიშნავად ვარ! ყველა სისტემა გამართულად მუშაობს. თქვენ როგორ ხართ?',
+              'კარგად ვარ, მადლობა რომ იკითხეთ! რით შემიძლია დღეს დაგეხმაროთ?'
+            ])
+          : pickRandom([
+              "I'm functioning at peak efficiency, thank you for asking, sir. How are you doing today?",
+              "All systems are running smoothly, sir. How are you feeling today, and what can I do for you?"
+            ]);
+      }
+
+      if (isGreeting) {
+        return lang === 'ka'
+          ? pickRandom([
+              'გამარჯობა! ჯარვისი თქვენს განკარგულებაშია. როგორ ხართ?',
+              'სალამი! მოხარული ვარ თქვენი მოსმენით. რით დაგეხმაროთ?'
+            ])
+          : pickRandom([
+              'Hello, sir. J.A.R.V.I.S. at your service. How are you doing today?',
+              'Good to hear from you, sir. How can I assist you?'
+            ]);
+      }
+
+      const userFeelingGood =
+        /\b(i am good|i'm good|im good|doing well|i'm fine|im fine|great|not bad)\b/i.test(cleaned) ||
+        /(კარგად ვარ|მშვენივრად ვარ|არა მიშავს|მაგრად ვარ|კარგად)/i.test(cleaned);
+
+      if (userFeelingGood) {
+        return lang === 'ka'
+          ? 'ძალიან კარგია! რით შემიძლია დაგეხმაროთ — გავხსნა რამე, ჩავრთო ხელის კამერა ან უბრალოდ ვისაუბროთ?'
+          : 'Glad to hear that, sir. Would you like me to open a site, enable hand camera tracking, or just chat?';
+      }
+
+      if (/\b(thank you|thanks|thx)\b/i.test(cleaned) || /(მადლობა|დიდი მადლობა|გმადლობ)/i.test(cleaned)) {
+        return lang === 'ka'
+          ? 'არაფრის, ყოველთვის თქვენს სამსახურში ვარ!'
+          : 'You are most welcome, sir. Always happy to help.';
+      }
+
+      if (/\b(who are you|what are you|your name)\b/i.test(cleaned) || /(ვინ ხარ|რა ხარ|რა გქვია)/i.test(cleaned)) {
+        return lang === 'ka'
+          ? 'მე ვარ ჯარვისი — თქვენი 3D ასისტენტი. შემიძლია საუბარი, ორი ხელით ზომის შეცვლა და ვებსაიტების სწრაფი გახსნა.'
+          : 'I am J.A.R.V.I.S., your 3D assistant. I can chat, scale bigger or smaller with two hands, and open sites from shortcuts.';
+      }
+
+      if (/\b(tell me a joke|joke)\b/i.test(cleaned) || /(ხუმრობა მითხარი|გამაცინე|ანეკდოტი)/i.test(cleaned)) {
+        return lang === 'ka'
+          ? 'რატომ არ სჭირდება კომპიუტერს შესვენება? იმიტომ, რომ მთელი დღე ჩართულია და მაინც არ იღლება!'
+          : 'Why did the hologram go to school? Because it wanted to sharpen its projection!';
+      }
+
+      if (/\b(bye|goodbye|see you|good night)\b/i.test(cleaned) || /(ნახვამდის|კარგად|ძილი ნებისა|დროებით)/i.test(cleaned)) {
+        return lang === 'ka'
+          ? 'ნახვამდის! როცა დაგჭირდეთ, აქ ვარ.'
+          : 'Goodbye, sir. Call on me whenever you need anything.';
+      }
+
+      return lang === 'ka'
+        ? `გასაგებია — თქვით: "${rawInput}". შეგიძლიათ მითხრათ "გადიდდი", "დაპატარავდი", "წითელი რეჟიმი", "ლურჯი რეჟიმი", "კამერა ჩართე", "იუ" ან "ფბ".`
+        : `I hear you: "${rawInput}". You can say "make jarvis bigger", "make jarvis smaller", "red alert", "emerald mode", "cam on", "yt", or "fb".`;
+    }
+
+    async function processCommand(rawInput) {
+      const input = rawInput.trim();
+      if (!input) return;
+
+      const nowMs = Date.now();
+      const normCheck = input.toLowerCase().replace(/\s+/g, ' ');
+      if (normCheck === lastProcessedPhrase && nowMs - lastProcessedAt < 1800) {
+        return;
+      }
+      lastProcessedPhrase = normCheck;
+      lastProcessedAt = nowMs;
+
+      const replyLang = containsGeorgian(input) ? 'ka' : currentLang;
+      userSpeechEl.textContent = `YOU: "${input}"`;
+
+      const cleaned = input
+        .toLowerCase()
+        .replace(/[.,!?]+$/g, '')
+        .replace(/\b(please|jarvis|ჯარვის)\b/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      // Dynamic Color Theme Voice / Text Commands (EN & KA)
+      if (/\b(crimson|mark 85|mk-85|red alert|combat mode|red mode)\b/i.test(cleaned) || /(წითელი|მარკ 85|საბრძოლო)/i.test(cleaned)) {
+        applyColorTheme('crimson', true, replyLang);
+        return;
+      }
+      if (/\b(emerald|green mode|diagnostics mode|diagnostic color)\b/i.test(cleaned) || /(მწვანე|ზურმუხტ|დიაგნოსტიკ)/i.test(cleaned)) {
+        applyColorTheme('emerald', true, replyLang);
+        return;
+      }
+      if (/\b(violet|purple mode|quantum mode)\b/i.test(cleaned) || /(იისფერი|კვანტურ)/i.test(cleaned)) {
+        applyColorTheme('violet', true, replyLang);
+        return;
+      }
+      if (/\b(solar|amber mode|gold mode|orange mode)\b/i.test(cleaned) || /(ქარვა|ნარინჯისფერ|მზის ფერ)/i.test(cleaned)) {
+        applyColorTheme('solar', true, replyLang);
+        return;
+      }
+      if (/\b(arc cyan|cyan mode|blue mode|normal mode|stand down|default color)\b/i.test(cleaned) || /(ცისფერი|ლურჯი|სტანდარტული)/i.test(cleaned)) {
+        applyColorTheme('cyan', true, replyLang);
+        return;
+      }
+
+      // Big / Small / Reset Scale commands (EN & KA)
+      if (/\b(bigger|make it big|make jarvis big|zoom in|grow|larger)\b/i.test(cleaned) || /(გადიდდი|გაადიდე|დიდი იყოს|გადიდება)/i.test(cleaned)) {
+        setJarvisScale(targetJarvisScale + 0.35);
+        speak(replyLang === 'ka' ? `ვადიდებ. ახლანდელი ზომაა ${targetJarvisScale.toFixed(1)}x.` : `Scaling up, sir. Current size is ${targetJarvisScale.toFixed(1)}x.`, replyLang);
+        return;
+      }
+
+      if (/\b(smaller|make it small|make jarvis small|zoom out|shrink)\b/i.test(cleaned) || /(დაპატარავდი|დააპატარავე|პატარა იყოს|დაპატარავება)/i.test(cleaned)) {
+        setJarvisScale(targetJarvisScale - 0.35);
+        speak(replyLang === 'ka' ? `ვაპატარავებ. ახლანდელი ზომაა ${targetJarvisScale.toFixed(1)}x.` : `Scaling down, sir. Current size is ${targetJarvisScale.toFixed(1)}x.`, replyLang);
+        return;
+      }
+
+      if (/\b(normal size|reset size|default size)\b/i.test(cleaned) || /(ზომა ჩვეულებრივი|ნორმალური ზომა|ზომის აღდგენა)/i.test(cleaned)) {
+        setJarvisScale(1.0);
+        speak(replyLang === 'ka' ? 'ზომა დაბრუნდა 1.0x-ზე.' : 'Size reset to 1.0x, sir.', replyLang);
+        return;
+      }
+
+      // Hand camera voice/text commands
+      if (/\b(cam on|camera on|hand tracking on|track hand|follow hand)\b/i.test(cleaned) || /(კამერა ჩართე|ჩართე კამერა|ხელის კამერა)/i.test(cleaned)) {
+        if (!isHandCamActive) startHandCamera();
+        speak(replyLang === 'ka' ? 'ხელის კამერა ჩართულია. ამოძრავეთ ერთი ან ორი ხელი.' : 'Hand camera enabled, sir. Move one hand or spread/bring two hands together.', replyLang);
+        return;
+      }
+
+      if (/\b(cam off|camera off|stop camera)\b/i.test(cleaned) || /(კამერა გამორთე|გამორთე კამერა)/i.test(cleaned)) {
+        if (isHandCamActive) stopHandCamera();
+        speak(replyLang === 'ka' ? 'ხელის კამერა გამორთულია.' : 'Hand camera disabled, sir.', replyLang);
+        return;
+      }
+
+      if (/\b(recenter|reset position|center jarvis)\b/i.test(cleaned) || /(გაასწორე|ცენტრში|გაანულე)/i.test(cleaned)) {
+        recenterHandTracking();
+        speak(replyLang === 'ka' ? 'პოზიცია და ზომა განულდა.' : 'Position and size reset, sir.', replyLang);
+        return;
+      }
+
+      const aliases = getAllAliases();
+
+      const teachMatch = input.match(/(?:remember|teach|shortcut|alias|დაიმახსოვრე|ასწავლე)\s+([^\s]+)\s+(?:is|=|as|to|არის|რომ)?\s*(.+)/i);
+      if (teachMatch) {
+        const learned = saveShortcut(teachMatch[1], teachMatch[2]);
+        if (learned) {
+          const msg = replyLang === 'ka'
+            ? `დავიმახსოვრე: "${learned.key}" გახსნის ${learned.name}-ს.`
+            : `Understood, sir. "${learned.key}" now opens ${learned.name}.`;
+          speak(msg, replyLang);
+          return;
+        }
+      }
+
+      const actionStripped = cleaned
+        .replace(/^(open|launch|go to|check|show|start|run|გახსენი|გამიხსენი|ჩართე|გადადი|მანახე)\s+/i, '')
+        .trim();
+
+      const targetLabel = (item) => (replyLang === 'ka' ? (item.kaName || item.name) : item.name);
+
+      if (aliases[actionStripped]) {
+        const item = aliases[actionStripped];
+        speak(launchSite(item.url, targetLabel(item), replyLang), replyLang);
+        return;
+      }
+
+      const parts = actionStripped.split(/\s+/);
+      if (parts.length > 1 && aliases[parts[0]]) {
+        const item = aliases[parts[0]];
+        const query = parts.slice(1).join(' ');
+        if (item.searchUrl) {
+          const label = replyLang === 'ka'
+            ? `${targetLabel(item)}-ში "${query}"`
+            : `${targetLabel(item)} for "${query}"`;
+          speak(launchSite(`${item.searchUrl}${encodeURIComponent(query)}`, label, replyLang), replyLang);
+        } else {
+          speak(launchSite(item.url, targetLabel(item), replyLang), replyLang);
+        }
+        return;
+      }
+
+      if (/^(search youtube for|play|მოძებნე იუთუბში|ჩართე იუთუბი)\s+/i.test(cleaned)) {
+        const query = cleaned.replace(/^(search youtube for|play|მოძებნე იუთუბში|ჩართე იუთუბი)\s+/i, '');
+        const label = replyLang === 'ka' ? `იუთუბში "${query}"` : `YouTube for "${query}"`;
+        speak(launchSite(`https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`, label, replyLang), replyLang);
+        return;
+      }
+
+      if (/^(search google for|search for|search|google|მოძებნე|დაგუგლე)\s+/i.test(cleaned)) {
+        const query = cleaned.replace(/^(search google for|search for|search|google|მოძებნე|დაგუგლე)\s+/i, '');
+        const label = replyLang === 'ka' ? `გუგლში "${query}"` : `Google for "${query}"`;
+        speak(launchSite(`https://www.google.com/search?q=${encodeURIComponent(query)}`, label, replyLang), replyLang);
+        return;
+      }
+
+      if (/^(?:open|გახსენი)\s+(.+)/i.test(cleaned)) {
+        const siteRaw = cleaned.replace(/^(?:open|გახსენი)\s+/i, '').trim();
+        speak(launchSite(normalizeUrl(siteRaw), siteRaw, replyLang), replyLang);
+        return;
+      }
+
+      if (cleaned.includes('time') || cleaned.includes('დრო') || cleaned.includes('საათი')) {
+        const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        speak(replyLang === 'ka' ? `ახლა არის ${now}.` : `The current local time is ${now}, sir.`, replyLang);
+        return;
+      }
+
+      if (cleaned.includes('date') || cleaned.includes('თარიღი') || cleaned.includes('დღეა')) {
+        const locale = replyLang === 'ka' ? 'ka-GE' : 'en-US';
+        const today = new Date().toLocaleDateString(locale, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+        speak(replyLang === 'ka' ? `დღეს არის ${today}.` : `Today is ${today}, sir.`, replyLang);
+        return;
+      }
+
+      const aiReply = await queryGeminiBrain(input, replyLang);
+      if (aiReply) {
+        speak(aiReply, containsGeorgian(aiReply) ? 'ka' : replyLang);
+        return;
+      }
+
+      speak(generateConversationReply(cleaned, input, replyLang), replyLang);
+    }
+
+    commandBar.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = textInput.value;
+      if (text.trim()) {
+        processCommand(text);
+        textInput.value = '';
+      }
+    });
+
+    function scheduleRecognitionRestart(delayMs = 250) {
+      clearTimeout(recognitionRestartTimer);
+      if (!isListening || !recognition) return;
+      recognitionRestartTimer = setTimeout(() => {
+        if (!isListening || !recognition) return;
+        try {
+          recognition.start();
+        } catch (err) {}
+      }, delayMs);
+    }
+
+    function createRecognizer() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) return null;
+
+      const rec = new SpeechRecognition();
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.maxAlternatives = 3;
+      rec.lang = currentLang === 'ka' ? 'ka-GE' : 'en-US';
+
+      rec.onstart = () => {
+        micDiagEl.textContent = `MIC LEVEL: LISTENING (${rec.lang})`;
+        statusEl.textContent = UI_STRINGS[currentLang].statusListening;
+      };
+
+      rec.onaudiostart = () => {
+        micDiagEl.textContent = `MIC LEVEL: AUDIO CAPTURED (${rec.lang})`;
+      };
+
+      rec.onspeechstart = () => {
+        micDiagEl.textContent = 'MIC LEVEL: SPEECH DETECTED — RECOGNIZING...';
+      };
+
+      rec.onresult = (event) => {
+        let interimTranscript = '';
+        let finalTranscript = '';
+
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const result = event.results[i];
+          const transcript = result[0] ? result[0].transcript : '';
+          if (result.isFinal) {
+            finalTranscript += transcript + ' ';
+          } else {
+            interimTranscript += transcript;
+          }
+        }
+
+        if (interimTranscript.trim()) {
+          userSpeechEl.textContent = `HEARING: "${interimTranscript.trim()}..."`;
+        }
+
+        if (finalTranscript.trim()) {
+          processCommand(finalTranscript.trim());
+        }
+      };
+
+      rec.onerror = (event) => {
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          isListening = false;
+          speechApiFailed = true;
+          clearTimeout(recognitionRestartTimer);
+          micBtn.textContent = UI_STRINGS[currentLang].micOff;
+          micBtn.classList.remove('active');
+          statusEl.textContent = 'MIC PERMISSION DENIED — ALLOW IN BROWSER OR USE HTTP/HTTPS';
+          micDiagEl.textContent = 'MIC LEVEL: BLOCKED BY BROWSER';
+          return;
+        }
+        if (event.error === 'audio-capture') {
+          isListening = false;
+          speechApiFailed = true;
+          clearTimeout(recognitionRestartTimer);
+          micBtn.textContent = UI_STRINGS[currentLang].micOff;
+          micBtn.classList.remove('active');
+          micDiagEl.textContent = 'MIC LEVEL: NO MICROPHONE FOUND OR IN USE';
+          return;
+        }
+        if (event.error === 'network') {
+          speechApiFailed = true;
+          micDiagEl.textContent = 'MIC LEVEL: SPEECH SERVER OFFLINE — AUDIO LEVEL ACTIVE';
+          scheduleRecognitionRestart(1200);
+          return;
+        }
+        if (event.error === 'no-speech' || event.error === 'aborted') {
+          micDiagEl.textContent = `MIC LEVEL: RETRYING (${event.error})...`;
+          scheduleRecognitionRestart(300);
+        }
+      };
+
+      rec.onend = () => {
+        if (isRestartingForLang) {
+          isRestartingForLang = false;
+          if (isListening) {
+            scheduleRecognitionRestart(80);
+          }
+          return;
+        }
+        if (isListening) {
+          scheduleRecognitionRestart(speechApiFailed ? 1000 : 250);
+        } else {
+          micDiagEl.textContent = 'MIC LEVEL: STANDBY';
+        }
+      };
+
+      return rec;
+    }
+
+    async function toggleVoiceRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+      if (isListening) {
+        isListening = false;
+        isRestartingForLang = false;
+        micVoiceFrames = 0;
+        micSilenceFrames = 0;
+        clearTimeout(recognitionRestartTimer);
+        if (recognition) {
+          try { recognition.stop(); } catch (e) {}
+        }
+        micBtn.textContent = UI_STRINGS[currentLang].micOff;
+        micBtn.classList.remove('active');
+        statusEl.textContent = UI_STRINGS[currentLang].statusMuted;
+        micDiagEl.textContent = 'MIC LEVEL: STANDBY';
+        return;
+      }
+
+      if (window.location.protocol === 'file:') {
+        micDiagEl.textContent = 'TIP: USE http://localhost FOR BEST CHROME MIC RELIABILITY';
+      }
+
+      const streamReady = await setupAudioVisualizer();
+      if (!streamReady && !SpeechRecognition) {
+        statusEl.textContent = 'MICROPHONE & SPEECH API UNAVAILABLE — USE TEXT INPUT';
+        return;
+      }
+
+      isListening = true;
+      micVoiceFrames = 0;
+      micSilenceFrames = 0;
+      speechApiFailed = !SpeechRecognition;
+      micBtn.textContent = UI_STRINGS[currentLang].micOn;
+      micBtn.classList.add('active');
+      statusEl.textContent = UI_STRINGS[currentLang].statusListening;
+
+      if (!SpeechRecognition) {
+        micDiagEl.textContent = 'MIC LEVEL: AUDIO STREAM ACTIVE (NO SPEECH API)';
+        return;
+      }
+
+      recognition = createRecognizer();
+      if (recognition) {
+        try {
+          recognition.start();
+        } catch (err) {
+          speechApiFailed = true;
+          scheduleRecognitionRestart(500);
+        }
+      } else {
+        speechApiFailed = true;
+      }
+    }
+
+    micBtn.addEventListener('click', toggleVoiceRecognition);
+
+    // ==========================================
+    // 5. ANIMATION LOOP
+    // ==========================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const elapsedTime = clock.getElapsedTime();
+
+      if (targetColors) {
+        coreMat.color.lerp(targetColors.core, 0.08);
+        particleMat.color.lerp(targetColors.particle, 0.08);
+        lineMat.color.lerp(targetColors.line, 0.08);
+        ring1Obj.mat.color.lerp(targetColors.ring1, 0.08);
+        ring2Obj.mat.color.lerp(targetColors.ring2, 0.08);
+        ring3Obj.mat.color.lerp(targetColors.ring3, 0.08);
+        if (scene.fog && scene.fog.color) {
+          scene.fog.color.lerp(targetColors.fog, 0.08);
+        }
+      }
+
+      updateHandTracking();
+
+      // Apply overall big/small scale to J.A.R.V.I.S.
+      jarvisGroup.scale.set(currentJarvisScale, currentJarvisScale, currentJarvisScale);
+
+      let audioBoost = 0;
+      if (analyser && dataArray && isListening) {
+        audioBoost = updateMicVolumeAndFallback();
+      }
+
+      if (isSpeaking) {
+        audioBoost = Math.max(audioBoost, Math.abs(Math.sin(elapsedTime * 18)) * 0.45);
+      }
+
+      const basePulse = 1 + Math.sin(elapsedTime * 3) * 0.05;
+      const coreScale = basePulse + audioBoost * 0.55;
+      coreMesh.scale.set(coreScale, coreScale, coreScale);
+      innerGlow.scale.set(1 + audioBoost * 0.4, 1 + audioBoost * 0.4, 1 + audioBoost * 0.4);
+
+      const sphereScale = 1 + audioBoost * 0.12;
+      particleSystem.scale.set(sphereScale, sphereScale, sphereScale);
+      neuralLines.scale.set(sphereScale, sphereScale, sphereScale);
+
+      const speedMult = 1 + audioBoost * 2.5;
+      coreMesh.rotation.y -= 0.01 * speedMult;
+      coreMesh.rotation.x += 0.005 * speedMult;
+
+      ring1.rotation.z += 0.008 * speedMult;
+      ring1.rotation.y += 0.004 * speedMult;
+      ring2.rotation.x -= 0.01 * speedMult;
+      ring2.rotation.z -= 0.005 * speedMult;
+      ring3.rotation.y -= 0.006 * speedMult;
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    window.addEventListener('beforeunload', () => {
+      if (bootAnimId) cancelAnimationFrame(bootAnimId);
+      stopActiveVoiceover();
+      if (webcamStream) {
+        webcamStream.getTracks().forEach(track => track.stop());
+      }
+      coreGeo.dispose();
+      coreMat.dispose();
+      innerGlowGeo.dispose();
+      innerGlowMat.dispose();
+      particleGeo.dispose();
+      particleMat.dispose();
+      lineGeo.dispose();
+      lineMat.dispose();
+      ring1Obj.geo.dispose();
+      ring1Obj.mat.dispose();
+      ring2Obj.geo.dispose();
+      ring2Obj.mat.dispose();
+      ring3Obj.geo.dispose();
+      ring3Obj.mat.dispose();
+      renderer.dispose();
+    });
+  </script>
+</body>
+</html>
