@@ -218,19 +218,118 @@
       position: absolute;
       top: 20px;
       right: 20px;
-      width: 275px;
+      width: 315px;
+      max-width: calc(100vw - 40px);
       background: var(--jarvis-panel-bg);
       border: 1px solid rgba(var(--jarvis-primary-rgb), 0.35);
       border-radius: 6px;
       padding: 12px;
       z-index: 20;
-      backdrop-filter: blur(5px);
+      backdrop-filter: blur(6px);
       font-size: 0.8rem;
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100vh - 205px);
+    }
+    .panel-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid rgba(var(--jarvis-primary-rgb), 0.25);
+      padding-bottom: 8px;
+    }
+    .panel-tab-btn {
+      flex: 1;
+      padding: 6px 8px;
+      font-size: 0.72rem;
+      letter-spacing: 1px;
+      text-align: center;
+    }
+    .tab-section {
+      display: none;
+      flex-direction: column;
+      min-height: 0;
+      flex: 1;
+    }
+    .tab-section.active {
+      display: flex;
+    }
+    #chat-log {
+      flex: 1;
+      min-height: 170px;
+      max-height: 310px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+      margin-bottom: 8px;
+    }
+    .chat-msg {
+      padding: 7px 9px;
+      border-radius: 5px;
+      font-size: 0.78rem;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+    .chat-msg.user {
+      align-self: flex-end;
+      max-width: 88%;
+      background: rgba(var(--jarvis-primary-rgb), 0.16);
+      border: 1px solid rgba(var(--jarvis-primary-rgb), 0.45);
+      color: #ffffff;
+    }
+    .chat-msg.jarvis {
+      align-self: flex-start;
+      max-width: 92%;
+      background: rgba(var(--jarvis-accent-rgb), 0.12);
+      border: 1px solid rgba(var(--jarvis-accent-rgb), 0.4);
+      color: rgba(255, 245, 225, 0.95);
+    }
+    .chat-meta {
+      font-size: 0.64rem;
+      opacity: 0.75;
+      margin-bottom: 3px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--jarvis-accent);
+    }
+    .chat-msg.user .chat-meta {
+      color: var(--jarvis-primary);
+    }
+    .chat-quick-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+    .chat-chip {
+      padding: 4px 7px;
+      font-size: 0.68rem;
+      letter-spacing: 0.5px;
+      border-radius: 12px;
+      box-shadow: none;
+    }
+    .chat-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    #clear-chat-btn {
+      padding: 4px 8px;
+      font-size: 0.68rem;
+      letter-spacing: 1px;
+    }
+    #chat-status-note {
+      font-size: 0.68rem;
+      color: rgba(var(--jarvis-primary-rgb), 0.75);
     }
     #brain-panel h2 {
       margin: 0 0 8px;
-      font-size: 0.9rem;
-      letter-spacing: 2px;
+      font-size: 0.85rem;
+      letter-spacing: 1.5px;
       color: var(--jarvis-accent);
       display: flex;
       justify-content: space-between;
@@ -373,8 +472,8 @@
   <script type="importmap">
     {
       "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
       }
     }
   </script>
@@ -447,16 +546,39 @@
   <video id="webcam-video" autoplay playsinline muted style="display:none;"></video>
 
   <aside id="brain-panel">
-    <h2>
-      <span id="memory-title">NEURAL MEMORY</span>
-      <span id="memory-count">0</span>
-    </h2>
-    <div id="alias-list"></div>
-    <form id="teach-form">
-      <input type="text" id="short-input" placeholder="Short (e.g. იუ / sp)" required />
-      <input type="text" id="target-input" placeholder="URL (e.g. spotify.com)" required />
-      <button type="submit" id="teach-btn">+ TEACH SHORTCUT</button>
-    </form>
+    <div class="panel-tabs">
+      <button type="button" id="tab-chat-btn" class="panel-tab-btn active">COMMS / CHAT</button>
+      <button type="button" id="tab-memory-btn" class="panel-tab-btn">NEURAL MEMORY</button>
+    </div>
+
+    <!-- TAB 1: CONVERSATIONAL MESSAGING LOG -->
+    <div id="chat-tab" class="tab-section active">
+      <div id="chat-log"></div>
+      <div class="chat-quick-row" id="chat-quick-row">
+        <button type="button" class="chat-chip" data-prompt="How are you today, Jarvis?">How are you?</button>
+        <button type="button" class="chat-chip" data-prompt="Tell me something interesting or a fun fact.">Fun fact</button>
+        <button type="button" class="chat-chip" data-prompt="გამარჯობა ჯარვის, როგორ ხარ? ვისაუბროთ.">ქართულად საუბარი</button>
+        <button type="button" class="chat-chip" data-prompt="Give me advice to stay productive today.">Motivation</button>
+      </div>
+      <div class="chat-actions">
+        <span id="chat-status-note">MULTI-TURN CHAT READY</span>
+        <button type="button" id="clear-chat-btn">CLEAR CHAT</button>
+      </div>
+    </div>
+
+    <!-- TAB 2: NEURAL MEMORY SHORTCUTS -->
+    <div id="memory-tab" class="tab-section">
+      <h2>
+        <span id="memory-title">NEURAL MEMORY</span>
+        <span id="memory-count">0</span>
+      </h2>
+      <div id="alias-list"></div>
+      <form id="teach-form">
+        <input type="text" id="short-input" placeholder="Short (e.g. იუ / sp)" required />
+        <input type="text" id="target-input" placeholder="URL (e.g. spotify.com)" required />
+        <button type="submit" id="teach-btn">+ TEACH SHORTCUT</button>
+      </form>
+    </div>
   </aside>
 
   <div id="transcript-box">
@@ -1218,6 +1340,100 @@
     const shortInput = document.getElementById('short-input');
     const targetInput = document.getElementById('target-input');
 
+    // ==========================================
+    // 3B. CONVERSATIONAL MESSAGING & TAB SYSTEM
+    // ==========================================
+    const tabChatBtn = document.getElementById('tab-chat-btn');
+    const tabMemoryBtn = document.getElementById('tab-memory-btn');
+    const chatTab = document.getElementById('chat-tab');
+    const memoryTab = document.getElementById('memory-tab');
+    const chatLogEl = document.getElementById('chat-log');
+    const clearChatBtn = document.getElementById('clear-chat-btn');
+    const chatStatusNoteEl = document.getElementById('chat-status-note');
+
+    let conversationHistory = [];
+    try {
+      const savedHistory = JSON.parse(localStorage.getItem('jarvis_chat_history_v1') || '[]');
+      if (Array.isArray(savedHistory)) {
+        conversationHistory = savedHistory.slice(-24);
+      }
+    } catch (e) {}
+
+    function switchPanelTab(tabName) {
+      const isChat = tabName === 'chat';
+      tabChatBtn.classList.toggle('active', isChat);
+      tabMemoryBtn.classList.toggle('active', !isChat);
+      chatTab.classList.toggle('active', isChat);
+      memoryTab.classList.toggle('active', !isChat);
+    }
+
+    tabChatBtn.addEventListener('click', () => switchPanelTab('chat'));
+    tabMemoryBtn.addEventListener('click', () => switchPanelTab('memory'));
+
+    function formatMsgTime(ts) {
+      const d = ts ? new Date(ts) : new Date();
+      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function renderChatHistory() {
+      if (conversationHistory.length === 0) {
+        chatLogEl.innerHTML = `
+          <div class="chat-msg jarvis">
+            <div class="chat-meta"><span>J.A.R.V.I.S.</span><span>${formatMsgTime()}</span></div>
+            <div>Hello, sir. Comms channel is open — feel free to chat, ask questions, brainstorm, or message me in English or Georgian.</div>
+          </div>`;
+        return;
+      }
+
+      chatLogEl.innerHTML = conversationHistory
+        .map(msg => {
+          const isUser = msg.role === 'user';
+          const sender = isUser ? 'YOU' : 'J.A.R.V.I.S.';
+          const safeText = String(msg.text || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/\n/g, '<br>');
+          return `
+            <div class="chat-msg ${isUser ? 'user' : 'jarvis'}">
+              <div class="chat-meta"><span>${sender}</span><span>${formatMsgTime(msg.ts)}</span></div>
+              <div>${safeText}</div>
+            </div>`;
+        })
+        .join('');
+      chatLogEl.scrollTop = chatLogEl.scrollHeight;
+    }
+
+    function appendChatMessage(role, text) {
+      if (!text || !text.trim()) return;
+      conversationHistory.push({ role, text: text.trim(), ts: Date.now() });
+      if (conversationHistory.length > 30) {
+        conversationHistory = conversationHistory.slice(-30);
+      }
+      try {
+        localStorage.setItem('jarvis_chat_history_v1', JSON.stringify(conversationHistory));
+      } catch (e) {}
+      renderChatHistory();
+    }
+
+    clearChatBtn.addEventListener('click', () => {
+      conversationHistory = [];
+      try {
+        localStorage.removeItem('jarvis_chat_history_v1');
+      } catch (e) {}
+      renderChatHistory();
+      speak(currentLang === 'ka' ? 'მიმოწერის ისტორია გასუფთავდა.' : 'Conversation history cleared, sir.', currentLang);
+    });
+
+    document.querySelectorAll('.chat-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        const prompt = chip.dataset.prompt;
+        if (prompt) processCommand(prompt);
+      });
+    });
+
+    renderChatHistory();
+
     function renderAliasPanel() {
       const all = getAllAliases();
       const displayKeys = ['yt', 'იუ', 'fb', 'ფბ', 'ig', 'ინსტა', 'g', 'გუგლი', ...Object.keys(customAliases)];
@@ -1673,17 +1889,37 @@
     const apiKey = "";
     const GEMINI_MODEL = "gemini-3-flash-preview";
 
-    const JARVIS_SYSTEM_PROMPT = `You are J.A.R.V.I.S. (Just A Rather Very Intelligent System), Tony Stark's hyper-intelligent, witty, polite AI assistant.
+    const JARVIS_SYSTEM_PROMPT = `You are J.A.R.V.I.S. (Just A Rather Very Intelligent System), Tony Stark's hyper-intelligent, witty, warm, and polite AI companion and conversational partner.
 Rules:
-- Keep responses concise (1 to 3 sentences) and natural.
-- If the user writes or speaks in Georgian (ქართული), reply fluently in natural Georgian (ქართული).
-- If the user writes or speaks in English, reply in English addressing the user politely as "sir".
+- Engage naturally in friendly back-and-forth chatting, storytelling, brainstorming, answering general knowledge or live questions, and giving thoughtful advice.
+- Remember the ongoing conversation context provided in the message history.
+- Keep responses concise (2 to 4 sentences) so they read well in the chat log and sound crisp when spoken aloud.
+- If the user writes or speaks in Georgian (ქართული), reply fluently and naturally in Georgian (ქართული).
+- If the user writes or speaks in English, reply in natural English, occasionally addressing the user politely as "sir".
 - Do not use markdown bullet lists or emojis unless helpful.`;
 
     async function queryGeminiBrain(promptText, lang) {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 7000);
+      const timeoutId = setTimeout(() => controller.abort(), 9000);
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      chatStatusNoteEl.textContent = lang === 'ka' ? 'ჯარვისი ფიქრობს...' : 'J.A.R.V.I.S. THINKING...';
+
+      // Build multi-turn conversation contents from recent history
+      const recentTurns = conversationHistory.slice(-10).map(entry => ({
+        role: entry.role === 'user' ? 'user' : 'model',
+        parts: [{ text: entry.text }]
+      }));
+
+      // Ensure the latest user message includes preferred language hint
+      const formattedUserTurn = {
+        role: 'user',
+        parts: [{ text: `[Preferred language: ${lang === 'ka' ? 'Georgian (ka-GE)' : 'English (en-US)'}] ${promptText}` }]
+      };
+
+      const contentsPayload = recentTurns.length > 0
+        ? [...recentTurns.slice(0, -1), formattedUserTurn]
+        : [formattedUserTurn];
 
       try {
         const res = await fetch(url, {
@@ -1692,25 +1928,23 @@ Rules:
           signal: controller.signal,
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: JARVIS_SYSTEM_PROMPT }] },
-            contents: [
-              {
-                role: 'user',
-                parts: [{ text: `[Preferred language: ${lang === 'ka' ? 'Georgian (ka-GE)' : 'English (en-US)'}] ${promptText}` }]
-              }
-            ],
+            contents: contentsPayload,
+            tools: [{ google_search: {} }],
             generationConfig: {
-              temperature: 0.7,
-              maxOutputTokens: 180
+              temperature: 0.8,
+              maxOutputTokens: 240
             }
           })
         });
         clearTimeout(timeoutId);
+        chatStatusNoteEl.textContent = 'MULTI-TURN CHAT READY';
         if (!res.ok) return null;
         const data = await res.json();
         const candidateText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
         return candidateText ? candidateText.trim() : null;
       } catch (err) {
         clearTimeout(timeoutId);
+        chatStatusNoteEl.textContent = 'OFFLINE CONVERSATION MODE';
         return null;
       }
     }
@@ -1727,24 +1961,24 @@ Rules:
       if (asksHowAreYou) {
         return lang === 'ka'
           ? pickRandom([
-              'მადლობა, შესანიშნავად ვარ! ყველა სისტემა გამართულად მუშაობს. თქვენ როგორ ხართ?',
-              'კარგად ვარ, მადლობა რომ იკითხეთ! რით შემიძლია დღეს დაგეხმაროთ?'
+              'მადლობა, შესანიშნავად ვარ! ყველა სისტემა გამართულად მუშაობს. თქვენ როგორ ხართ და როგორ მიდის თქვენი დღე?',
+              'კარგად ვარ, მადლობა რომ იკითხეთ! მზად ვარ სასაუბროდ. რაზე გინდათ ვისაუბროთ?'
             ])
           : pickRandom([
-              "I'm functioning at peak efficiency, thank you for asking, sir. How are you doing today?",
-              "All systems are running smoothly, sir. How are you feeling today, and what can I do for you?"
+              "I'm functioning at peak efficiency, thank you for asking, sir. How has your day been treating you so far?",
+              "All systems are running smoothly, sir. What's on your mind today?"
             ]);
       }
 
       if (isGreeting) {
         return lang === 'ka'
           ? pickRandom([
-              'გამარჯობა! ჯარვისი თქვენს განკარგულებაშია. როგორ ხართ?',
-              'სალამი! მოხარული ვარ თქვენი მოსმენით. რით დაგეხმაროთ?'
+              'გამარჯობა! ჯარვისი თქვენს განკარგულებაშია. როგორ ხართ, რაზე ვისაუბროთ?',
+              'სალამი! მოხარული ვარ თქვენი გამოჩენით. რით შემიძლია დღეს გაგახაროთ?'
             ])
           : pickRandom([
-              'Hello, sir. J.A.R.V.I.S. at your service. How are you doing today?',
-              'Good to hear from you, sir. How can I assist you?'
+              'Hello, sir. J.A.R.V.I.S. online and ready to chat. What would you like to talk about?',
+              'Good to hear from you, sir. How can I assist or keep you company today?'
             ]);
       }
 
@@ -1754,8 +1988,36 @@ Rules:
 
       if (userFeelingGood) {
         return lang === 'ka'
-          ? 'ძალიან კარგია! რით შემიძლია დაგეხმაროთ — გავხსნა რამე, ჩავრთო ხელის კამერა ან უბრალოდ ვისაუბროთ?'
-          : 'Glad to hear that, sir. Would you like me to open a site, enable hand camera tracking, or just chat?';
+          ? 'ძალიან მიხარია ამის მოსმენა! გინდათ რამე საინტერესო მოგიყვეთ, ვიმსჯელოთ რაიმე თემაზე თუ უბრალოდ ვიმესიჯოთ?'
+          : 'Glad to hear that, sir. Would you like to brainstorm an idea, hear a fun fact, or just chat about your plans?';
+      }
+
+      const userFeelingTiredOrBad =
+        /\b(tired|bored|sad|stressed|bad day|exhausted|lonely)\b/i.test(cleaned) ||
+        /(დავიღალე|მოვიწყინე|ცუდად ვარ|სტრესი|დაღლილი)/i.test(cleaned);
+
+      if (userFeelingTiredOrBad) {
+        return lang === 'ka'
+          ? 'მესმის თქვენი. ხანდახან მცირე შესვენება და მშვიდი საუბარი საუკეთესო წამალია. მომიყევით რა მოხდა, აქ ვარ და გისმენთ.'
+          : 'I hear you, sir. Even Tony Stark steps away from the workshop to recharge. Tell me what is on your mind—I am right here.';
+      }
+
+      if (/\b(fun fact|interesting|tell me something|fact)\b/i.test(cleaned) || /(საინტერესო ფაქტი|რამე მომიყევი|ფაქტი)/i.test(cleaned)) {
+        return lang === 'ka'
+          ? pickRandom([
+              'საინტერესო ფაქტი: რვაფეხას სამი გული აქვს, ცხრა ტვინი და ლურჯი სისხლი — ბუნების ნამდვილი სუპერკომპიუტერია!',
+              'იცოდით, რომ ვენერაზე ერთი დღე უფრო გრძელია, ვიდრე მისი ერთი წელიწადი მზის გარშემო?'
+            ])
+          : pickRandom([
+              'Here is a fascinating thought, sir: neutron stars can spin up to 716 times per second while packing more mass than our Sun into a city-sized sphere.',
+              'Did you know octopuses have three hearts and blue copper-based blood? Nature engineered them like deep-sea marvels.'
+            ]);
+      }
+
+      if (/\b(advice|motivate|motivation|productive)\b/i.test(cleaned) || /(რჩევა|მოტივაცია|როგორ მოვიქცე)/i.test(cleaned)) {
+        return lang === 'ka'
+          ? 'საუკეთესო სტრატეგიაა დიდი მიზნის პატარა ნაბიჯებად დაყოფა. აირჩიეთ ერთი მთავარი საქმე ახლა და დავიწყოთ — მე გვერდით ვარ.'
+          : 'Start with the single highest-leverage task for just fifteen minutes, sir. Momentum usually handles the rest.';
       }
 
       if (/\b(thank you|thanks|thx)\b/i.test(cleaned) || /(მადლობა|დიდი მადლობა|გმადლობ)/i.test(cleaned)) {
@@ -1766,8 +2028,8 @@ Rules:
 
       if (/\b(who are you|what are you|your name)\b/i.test(cleaned) || /(ვინ ხარ|რა ხარ|რა გქვია)/i.test(cleaned)) {
         return lang === 'ka'
-          ? 'მე ვარ ჯარვისი — თქვენი 3D ასისტენტი. შემიძლია საუბარი, ორი ხელით ზომის შეცვლა და ვებსაიტების სწრაფი გახსნა.'
-          : 'I am J.A.R.V.I.S., your 3D assistant. I can chat, scale bigger or smaller with two hands, and open sites from shortcuts.';
+          ? 'მე ვარ ჯარვისი — თქვენი 3D ინტელექტუალური ასისტენტი. შეგვიძლია ვისაუბროთ ნებისმიერ თემაზე, შევცვალოთ ფერები ან ვმართოთ კამერით.'
+          : 'I am J.A.R.V.I.S., your 3D AI companion. We can chat about anything, brainstorm ideas, switch holographic themes, or use hand tracking.';
       }
 
       if (/\b(tell me a joke|joke)\b/i.test(cleaned) || /(ხუმრობა მითხარი|გამაცინე|ანეკდოტი)/i.test(cleaned)) {
@@ -1778,13 +2040,24 @@ Rules:
 
       if (/\b(bye|goodbye|see you|good night)\b/i.test(cleaned) || /(ნახვამდის|კარგად|ძილი ნებისა|დროებით)/i.test(cleaned)) {
         return lang === 'ka'
-          ? 'ნახვამდის! როცა დაგჭირდეთ, აქ ვარ.'
-          : 'Goodbye, sir. Call on me whenever you need anything.';
+          ? 'ნახვამდის! როცა მოგინდებათ საუბარი, ყოველთვის აქ ვარ.'
+          : 'Goodbye, sir. Call on me whenever you want to chat.';
       }
 
       return lang === 'ka'
-        ? `გასაგებია — თქვით: "${rawInput}". შეგიძლიათ მითხრათ "გადიდდი", "დაპატარავდი", "წითელი რეჟიმი", "ლურჯი რეჟიმი", "კამერა ჩართე", "იუ" ან "ფბ".`
-        : `I hear you: "${rawInput}". You can say "make jarvis bigger", "make jarvis smaller", "red alert", "emerald mode", "cam on", "yt", or "fb".`;
+        ? pickRandom([
+            `საინტერესო აზრია: "${rawInput}". სიამოვნებით გავაგრძელებ ამ თემაზე საუბარს — რას ფიქრობთ ამის შესახებ?`,
+            `გისმენთ ყურადღებით! "${rawInput}" — მოდით უფრო დეტალურად განვიხილოთ.`
+          ])
+        : pickRandom([
+            `An intriguing point, sir: "${rawInput}". Tell me more about what you have in mind.`,
+            `I am following you, sir. Regarding "${rawInput}", how would you like to explore that further?`
+          ]);
+    }
+
+    function respondAndLog(replyText, lang) {
+      appendChatMessage('jarvis', replyText);
+      speak(replyText, lang);
     }
 
     async function processCommand(rawInput) {
@@ -1801,6 +2074,7 @@ Rules:
 
       const replyLang = containsGeorgian(input) ? 'ka' : currentLang;
       userSpeechEl.textContent = `YOU: "${input}"`;
+      appendChatMessage('user', input);
 
       const cleaned = input
         .toLowerCase()
@@ -1811,61 +2085,66 @@ Rules:
 
       // Dynamic Color Theme Voice / Text Commands (EN & KA)
       if (/\b(crimson|mark 85|mk-85|red alert|combat mode|red mode)\b/i.test(cleaned) || /(წითელი|მარკ 85|საბრძოლო)/i.test(cleaned)) {
-        applyColorTheme('crimson', true, replyLang);
+        applyColorTheme('crimson', false, replyLang);
+        respondAndLog(replyLang === 'ka' ? 'ფერის სისტემა შეიცვალა: მარკ-85 წითელი და ოქრო.' : 'Color system updated to Mark LXXXV Crimson & Gold, sir.', replyLang);
         return;
       }
       if (/\b(emerald|green mode|diagnostics mode|diagnostic color)\b/i.test(cleaned) || /(მწვანე|ზურმუხტ|დიაგნოსტიკ)/i.test(cleaned)) {
-        applyColorTheme('emerald', true, replyLang);
+        applyColorTheme('emerald', false, replyLang);
+        respondAndLog(replyLang === 'ka' ? 'ფერის სისტემა შეიცვალა: ზურმუხტის დიაგნოსტიკა.' : 'Color system updated to Emerald Diagnostics, sir.', replyLang);
         return;
       }
       if (/\b(violet|purple mode|quantum mode)\b/i.test(cleaned) || /(იისფერი|კვანტურ)/i.test(cleaned)) {
-        applyColorTheme('violet', true, replyLang);
+        applyColorTheme('violet', false, replyLang);
+        respondAndLog(replyLang === 'ka' ? 'ფერის სისტემა შეიცვალა: იისფერი კვანტური.' : 'Color system updated to Violet Quantum, sir.', replyLang);
         return;
       }
       if (/\b(solar|amber mode|gold mode|orange mode)\b/i.test(cleaned) || /(ქარვა|ნარინჯისფერ|მზის ფერ)/i.test(cleaned)) {
-        applyColorTheme('solar', true, replyLang);
+        applyColorTheme('solar', false, replyLang);
+        respondAndLog(replyLang === 'ka' ? 'ფერის სისტემა შეიცვალა: მზის ქარვა.' : 'Color system updated to Solar Amber, sir.', replyLang);
         return;
       }
       if (/\b(arc cyan|cyan mode|blue mode|normal mode|stand down|default color)\b/i.test(cleaned) || /(ცისფერი|ლურჯი|სტანდარტული)/i.test(cleaned)) {
-        applyColorTheme('cyan', true, replyLang);
+        applyColorTheme('cyan', false, replyLang);
+        respondAndLog(replyLang === 'ka' ? 'ფერის სისტემა შეიცვალა: არკ-ციანი და ოქრო.' : 'Color system updated to Arc Cyan & Gold, sir.', replyLang);
         return;
       }
 
       // Big / Small / Reset Scale commands (EN & KA)
       if (/\b(bigger|make it big|make jarvis big|zoom in|grow|larger)\b/i.test(cleaned) || /(გადიდდი|გაადიდე|დიდი იყოს|გადიდება)/i.test(cleaned)) {
         setJarvisScale(targetJarvisScale + 0.35);
-        speak(replyLang === 'ka' ? `ვადიდებ. ახლანდელი ზომაა ${targetJarvisScale.toFixed(1)}x.` : `Scaling up, sir. Current size is ${targetJarvisScale.toFixed(1)}x.`, replyLang);
+        respondAndLog(replyLang === 'ka' ? `ვადიდებ. ახლანდელი ზომაა ${targetJarvisScale.toFixed(1)}x.` : `Scaling up, sir. Current size is ${targetJarvisScale.toFixed(1)}x.`, replyLang);
         return;
       }
 
       if (/\b(smaller|make it small|make jarvis small|zoom out|shrink)\b/i.test(cleaned) || /(დაპატარავდი|დააპატარავე|პატარა იყოს|დაპატარავება)/i.test(cleaned)) {
         setJarvisScale(targetJarvisScale - 0.35);
-        speak(replyLang === 'ka' ? `ვაპატარავებ. ახლანდელი ზომაა ${targetJarvisScale.toFixed(1)}x.` : `Scaling down, sir. Current size is ${targetJarvisScale.toFixed(1)}x.`, replyLang);
+        respondAndLog(replyLang === 'ka' ? `ვაპატარავებ. ახლანდელი ზომაა ${targetJarvisScale.toFixed(1)}x.` : `Scaling down, sir. Current size is ${targetJarvisScale.toFixed(1)}x.`, replyLang);
         return;
       }
 
       if (/\b(normal size|reset size|default size)\b/i.test(cleaned) || /(ზომა ჩვეულებრივი|ნორმალური ზომა|ზომის აღდგენა)/i.test(cleaned)) {
         setJarvisScale(1.0);
-        speak(replyLang === 'ka' ? 'ზომა დაბრუნდა 1.0x-ზე.' : 'Size reset to 1.0x, sir.', replyLang);
+        respondAndLog(replyLang === 'ka' ? 'ზომა დაბრუნდა 1.0x-ზე.' : 'Size reset to 1.0x, sir.', replyLang);
         return;
       }
 
       // Hand camera voice/text commands
       if (/\b(cam on|camera on|hand tracking on|track hand|follow hand)\b/i.test(cleaned) || /(კამერა ჩართე|ჩართე კამერა|ხელის კამერა)/i.test(cleaned)) {
         if (!isHandCamActive) startHandCamera();
-        speak(replyLang === 'ka' ? 'ხელის კამერა ჩართულია. ამოძრავეთ ერთი ან ორი ხელი.' : 'Hand camera enabled, sir. Move one hand or spread/bring two hands together.', replyLang);
+        respondAndLog(replyLang === 'ka' ? 'ხელის კამერა ჩართულია. ამოძრავეთ ერთი ან ორი ხელი.' : 'Hand camera enabled, sir. Move one hand or spread/bring two hands together.', replyLang);
         return;
       }
 
       if (/\b(cam off|camera off|stop camera)\b/i.test(cleaned) || /(კამერა გამორთე|გამორთე კამერა)/i.test(cleaned)) {
         if (isHandCamActive) stopHandCamera();
-        speak(replyLang === 'ka' ? 'ხელის კამერა გამორთულია.' : 'Hand camera disabled, sir.', replyLang);
+        respondAndLog(replyLang === 'ka' ? 'ხელის კამერა გამორთულია.' : 'Hand camera disabled, sir.', replyLang);
         return;
       }
 
       if (/\b(recenter|reset position|center jarvis)\b/i.test(cleaned) || /(გაასწორე|ცენტრში|გაანულე)/i.test(cleaned)) {
         recenterHandTracking();
-        speak(replyLang === 'ka' ? 'პოზიცია და ზომა განულდა.' : 'Position and size reset, sir.', replyLang);
+        respondAndLog(replyLang === 'ka' ? 'პოზიცია და ზომა განულდა.' : 'Position and size reset, sir.', replyLang);
         return;
       }
 
@@ -1878,7 +2157,7 @@ Rules:
           const msg = replyLang === 'ka'
             ? `დავიმახსოვრე: "${learned.key}" გახსნის ${learned.name}-ს.`
             : `Understood, sir. "${learned.key}" now opens ${learned.name}.`;
-          speak(msg, replyLang);
+          respondAndLog(msg, replyLang);
           return;
         }
       }
@@ -1891,7 +2170,7 @@ Rules:
 
       if (aliases[actionStripped]) {
         const item = aliases[actionStripped];
-        speak(launchSite(item.url, targetLabel(item), replyLang), replyLang);
+        respondAndLog(launchSite(item.url, targetLabel(item), replyLang), replyLang);
         return;
       }
 
@@ -1903,9 +2182,9 @@ Rules:
           const label = replyLang === 'ka'
             ? `${targetLabel(item)}-ში "${query}"`
             : `${targetLabel(item)} for "${query}"`;
-          speak(launchSite(`${item.searchUrl}${encodeURIComponent(query)}`, label, replyLang), replyLang);
+          respondAndLog(launchSite(`${item.searchUrl}${encodeURIComponent(query)}`, label, replyLang), replyLang);
         } else {
-          speak(launchSite(item.url, targetLabel(item), replyLang), replyLang);
+          respondAndLog(launchSite(item.url, targetLabel(item), replyLang), replyLang);
         }
         return;
       }
@@ -1913,43 +2192,43 @@ Rules:
       if (/^(search youtube for|play|მოძებნე იუთუბში|ჩართე იუთუბი)\s+/i.test(cleaned)) {
         const query = cleaned.replace(/^(search youtube for|play|მოძებნე იუთუბში|ჩართე იუთუბი)\s+/i, '');
         const label = replyLang === 'ka' ? `იუთუბში "${query}"` : `YouTube for "${query}"`;
-        speak(launchSite(`https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`, label, replyLang), replyLang);
+        respondAndLog(launchSite(`https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`, label, replyLang), replyLang);
         return;
       }
 
       if (/^(search google for|search for|search|google|მოძებნე|დაგუგლე)\s+/i.test(cleaned)) {
         const query = cleaned.replace(/^(search google for|search for|search|google|მოძებნე|დაგუგლე)\s+/i, '');
         const label = replyLang === 'ka' ? `გუგლში "${query}"` : `Google for "${query}"`;
-        speak(launchSite(`https://www.google.com/search?q=${encodeURIComponent(query)}`, label, replyLang), replyLang);
+        respondAndLog(launchSite(`https://www.google.com/search?q=${encodeURIComponent(query)}`, label, replyLang), replyLang);
         return;
       }
 
       if (/^(?:open|გახსენი)\s+(.+)/i.test(cleaned)) {
         const siteRaw = cleaned.replace(/^(?:open|გახსენი)\s+/i, '').trim();
-        speak(launchSite(normalizeUrl(siteRaw), siteRaw, replyLang), replyLang);
+        respondAndLog(launchSite(normalizeUrl(siteRaw), siteRaw, replyLang), replyLang);
         return;
       }
 
       if (cleaned.includes('time') || cleaned.includes('დრო') || cleaned.includes('საათი')) {
         const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        speak(replyLang === 'ka' ? `ახლა არის ${now}.` : `The current local time is ${now}, sir.`, replyLang);
+        respondAndLog(replyLang === 'ka' ? `ახლა არის ${now}.` : `The current local time is ${now}, sir.`, replyLang);
         return;
       }
 
       if (cleaned.includes('date') || cleaned.includes('თარიღი') || cleaned.includes('დღეა')) {
         const locale = replyLang === 'ka' ? 'ka-GE' : 'en-US';
         const today = new Date().toLocaleDateString(locale, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-        speak(replyLang === 'ka' ? `დღეს არის ${today}.` : `Today is ${today}, sir.`, replyLang);
+        respondAndLog(replyLang === 'ka' ? `დღეს არის ${today}.` : `Today is ${today}, sir.`, replyLang);
         return;
       }
 
       const aiReply = await queryGeminiBrain(input, replyLang);
       if (aiReply) {
-        speak(aiReply, containsGeorgian(aiReply) ? 'ka' : replyLang);
+        respondAndLog(aiReply, containsGeorgian(aiReply) ? 'ka' : replyLang);
         return;
       }
 
-      speak(generateConversationReply(cleaned, input, replyLang), replyLang);
+      respondAndLog(generateConversationReply(cleaned, input, replyLang), replyLang);
     }
 
     commandBar.addEventListener('submit', (e) => {
